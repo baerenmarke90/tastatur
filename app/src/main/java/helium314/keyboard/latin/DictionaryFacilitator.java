@@ -146,6 +146,9 @@ public interface DictionaryFacilitator {
     /** whether it is a real word, no matter how it is capitalized. Words of the user don't count. */
     default boolean isInMainDictionary(final String word) { return false; }
 
+    /** How common the word is in the main dictionary, from 0 to 255, or -1. */
+    default int getMainFrequency(final String word) { return -1; }
+
     /** Whether the user has written the word several times, although it is not in the main dictionary. */
     default boolean isOwnWord(final String word) { return false; }
 

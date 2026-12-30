@@ -2,6 +2,7 @@
 package de.reiswienudel.tastatur
 
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
+import helium314.keyboard.latin.dictionary.Dictionary
 import java.util.Locale
 
 /**
@@ -17,6 +18,12 @@ object Certainty {
     private const val MIN_LEAD = 30_000
     private const val UMLAUT_LOST = 250_000
     private const val UMLAUT_ADDED = 100_000
+    private const val SWAPPED = 80_000
+    /** Up to here a short word is so rare that it is only meant if it is typed exactly like that: "Ur", "Kien", "mA". */
+    private const val RARE = 115
+    private const val COMMON = 165
+    private const val SHORT = 4
+    private const val CLOSE = 200_000
     private val UMLAUTS = listOf('ä' to 'a', 'ö' to 'o', 'ü' to 'u')
 
     /** Who types "würfde" means "würde", not "wurde". The dictionary treats both letters as equal, but on a German keyboard each has its own key. */
@@ -28,12 +35,48 @@ object Certainty {
             val less = if (info.mScore >= SAME_LETTERS) 0 else umlautChange(word, info.mWord.lowercase(locale))
             if (less == 0) info else {
                 changed = true
-                SuggestedWordInfo(info.mWord, info.mPrevWordsContext, info.mScore - less, info.mKindAndFlags, info.mSourceDict,
-                    info.mIndexOfTouchPointOfSecondWord, info.mAutoCommitFirstWordConfidence)
+                info.withScore(info.mScore - less)
             }
         }
         if (changed) suggestions.sortByDescending { it.mScore }
     }
+
+    /**
+     * "un" is rather "und" or "uns" than "UN", and "ma" is "mal", not "mA". The dictionary prefers these rare words because their letters are the same.
+     * [frequency] is that of the main dictionary, from 0 to 255.
+     */
+    fun dropExotic(suggestions: MutableList<SuggestedWordInfo>, typed: String, frequency: (String) -> Int) {
+        val first = suggestions.firstOrNull() ?: return
+        if (typed.length > SHORT || typed.any { !it.isLowerCase() } || !first.isExotic(typed, frequency) || suggestions.any { it.mWord == typed }) return
+        if (suggestions.none { it.mScore in CLOSE..<SAME_LETTERS && it.isFromMain && frequency(it.mWord) >= COMMON }) return
+        suggestions.removeAll { it.isExotic(typed, frequency) }
+    }
+    private fun SuggestedWordInfo.isExotic(typed: String, frequency: (String) -> Int) =
+        mScore >= SAME_LETTERS && mWord != typed && isFromMain && !isKindOf(SuggestedWordInfo.KIND_WHITELIST) && frequency(mWord) <= RARE
+    private val SuggestedWordInfo.isFromMain get() = mSourceDict?.mDictType == Dictionary.TYPE_MAIN
+
+    /** Two letters next to each other are swapped, everything else is the same. */
+    internal fun isSwapped(a: String, b: String): Boolean {
+        if (a.length != b.length) return false
+        val i = a.indices.firstOrNull { a[it] != b[it] } ?: return false
+        return i + 1 < a.length && a[i] == b[i + 1] && a[i + 1] == b[i] && a.substring(i + 2) == b.substring(i + 2)
+    }
+
+    /** Swapped letters are typical for fast typing, so "usn" is rather "uns" than "und". */
+    fun preferSwapped(suggestions: MutableList<SuggestedWordInfo>, typed: String, locale: Locale) {
+        val word = typed.lowercase(locale)
+        var changed = false
+        suggestions.replaceAll { info ->
+            if (info.mScore >= SAME_LETTERS || !isSwapped(word, info.mWord.lowercase(locale))) info else {
+                changed = true
+                info.withScore(info.mScore + SWAPPED)
+            }
+        }
+        if (changed) suggestions.sortByDescending { it.mScore }
+    }
+
+    private fun SuggestedWordInfo.withScore(score: Int) =
+        SuggestedWordInfo(mWord, mPrevWordsContext, score, mKindAndFlags, mSourceDict, mIndexOfTouchPointOfSecondWord, mAutoCommitFirstWordConfidence)
 
     private fun umlautChange(typed: String, word: String) = UMLAUTS.maxOf { (umlaut, vowel) ->
         val umlauts = word.count { it == umlaut } - typed.count { it == umlaut }

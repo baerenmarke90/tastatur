@@ -223,6 +223,30 @@ class DeviceTest {
         return found
     }
 
+    /** Nur in der Testfassung: Was ersetzt wird, steht im Protokoll, Passwörter nie. */
+    @Test fun Tippprotokoll() {
+        fun log() = TypingLog.read(context).joinToString("\n")
+        TypingLog.turn(context, false)
+        try {
+            open("send")
+            "nihct ".forEach { tap("$it") }
+            SystemClock.sleep(500)
+            assertEquals("ab Werk aus", "", log())
+            TypingLog.turn(context, true)
+            open("send")
+            "nihct ".forEach { tap("$it") }
+            waitFor("Eintrag") { true.takeIf { "ersetzt" in log() && "nihct" in log() } }
+            open("password", upperCase = false)
+            "nihcts ".forEach { tap("$it") }
+            SystemClock.sleep(500)
+            assertTrue(log(), "nihcts" !in log())
+            tools.sendStatus(0, android.os.Bundle().apply { putString("protokoll", log().take(400)) })
+        } finally {
+            TypingLog.turn(context, false)
+        }
+        assertEquals("", log())
+    }
+
     /** Solange eine Taste gehalten wird, treten die anderen zurück, danach sieht alles aus wie vorher. */
     @Test fun beim_Halten_tritt_der_Rest_zurueck() {
         open("search")

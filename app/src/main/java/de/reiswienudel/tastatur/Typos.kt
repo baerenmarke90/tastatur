@@ -157,7 +157,11 @@ object Typos {
  * Beobachtet in einem Textfeld, ob ein gerade geschriebenes Wort an derselben Stelle durch ein ähnliches ersetzt wird.
  * byKeyboard: Was ersetzt wurde, hatte die Autokorrektur geschrieben, sie lag also falsch.
  */
-class TypoWatcher(private val onCorrection: (from: String, to: String, byKeyboard: Boolean) -> Unit) {
+class TypoWatcher @JvmOverloads constructor(
+    /** Jede Änderung, auch eine, die nicht nach einem Tippfehler aussieht. */
+    private val onChange: (from: String, to: String, byKeyboard: Boolean) -> Unit = { _, _, _ -> },
+    private val onCorrection: (from: String, to: String, byKeyboard: Boolean) -> Unit,
+) {
     private class Word(val start: Int, val typed: String, val written: String)
 
     private val words = ArrayDeque<Word>()
@@ -187,6 +191,7 @@ class TypoWatcher(private val onCorrection: (from: String, to: String, byKeyboar
     }
 
     private fun check(from: String, to: String, byKeyboard: Boolean) {
+        onChange(from, to, byKeyboard)
         if (Typos.isCorrection(from, to)) onCorrection(from, to, byKeyboard)
     }
 }

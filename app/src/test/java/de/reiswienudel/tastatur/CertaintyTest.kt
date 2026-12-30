@@ -28,6 +28,28 @@ class CertaintyTest {
         assertEquals("wurde", sorted("würfde", "wurde" to 450, "würde" to 379, locale = Locale.US).first())
     }
 
+    private val frequencies = mapOf("UN" to 111, "und" to 250, "uns" to 190, "Uhr" to 189, "Ur" to 64, "Bus" to 140, "bis" to 205, "müde" to 115, "Mode" to 125)
+    private fun left(typed: String, vararg all: Pair<String, Int>, from: String = Dictionary.TYPE_MAIN) = all.mapTo(mutableListOf()) { (word, score) ->
+        SuggestedWordInfo(word, "", score * 1000, SuggestedWordInfo.KIND_CORRECTION, Dictionary.PhonyDictionary(from), SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+    }.also { Certainty.dropExotic(it, typed) { word -> frequencies[word] ?: -1 } }.map { it.mWord }
+
+    @Test fun ein_seltenes_Kuerzel_verdraengt_kein_haeufiges_Wort() {
+        assertEquals(listOf("und", "uns"), left("un", "UN" to 1606, "und" to 567, "uns" to 381))
+        assertEquals(listOf("Uhr"), left("ur", "Ur" to 1460, "Uhr" to 429))
+        assertEquals(listOf("UN", "und"), left("UN", "UN" to 1606, "und" to 567), "groß getippt ist es gemeint")
+        assertEquals(listOf("Bus", "bis"), left("bus", "Bus" to 1700, "bis" to 500), "häufig genug")
+        assertEquals(listOf("müde", "Mode"), left("mude", "müde" to 1600, "Mode" to 400), "nichts Häufiges in der Nähe")
+        assertEquals(listOf("UN", "und"), left("un", "UN" to 1606, "und" to 567, from = Dictionary.TYPE_USER_HISTORY), "selbst gelernt")
+    }
+
+    @Test fun vertauschte_Buchstaben_zaehlen_mehr() {
+        fun first(typed: String, vararg all: Pair<String, Int>) = words(*all).also { Certainty.preferSwapped(it, typed, Locale.GERMANY) }.first().mWord
+        assertEquals("uns", first("usn", "und" to 563, "uns" to 503))
+        assertEquals("sich", first("idch", "sich" to 531, "dich" to 411), "zu weit weg")
+        assertTrue(Certainty.isSwapped("nihct", "nicht"))
+        listOf("nicht" to "nicht", "nich" to "nicht", "hcint" to "nicht", "nocht" to "nicht").forEach { (a, b) -> assertFalse(Certainty.isSwapped(a, b), a) }
+    }
+
     @Test fun fast_gleichauf_ist_geraten() {
         assertTrue(Certainty.isGuess(words("Fahrt" to 361, "fährt" to 355), "fhrt"))
         assertFalse(Certainty.isGuess(words("nicht" to 553, "nichts" to 113), "nihct"))

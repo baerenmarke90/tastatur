@@ -69,7 +69,7 @@ public class Messen {
         if (first == null || typed.length() < 2) return typed;
         int limit = (int) ((1.14 - 0.2 * Math.pow(c + 0.47, 3.5)) * 900000);
         if (same != null && first.score <= limit) return typed;
-        float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f) th = Math.max(th, 0.188f);
+        float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f && !(KURZ > 0 && prob(first.word) >= KURZ)) th = Math.max(th, 0.188f);
         if (!first.ok() || norm(typed, first) < th || first.word.length() > typed.length() + 2) return typed;
         if (first.word.length() > 12 && first.word.contains(" ")) return typed;
         if (same != null && same.score > limit) return typed;
@@ -90,7 +90,13 @@ public class Messen {
             if (du < 0 && db > 0) a = Math.max(a, WEG); if (du > 0 && db < 0) a = Math.max(a, UM); }
         return a * 1000;
     }
-    static List<Info> umlaute(String typed, List<Info> l) { if (UM + WEG == 0) return l; List<Info> r = new ArrayList<>(); for (Info i : l) r.add(new Info(i.word, i.score - abzug(typed, i), i.kind)); r.sort((a, b) -> Integer.compare(b.score, a.score)); return r; }
+    static final int KURZ = Integer.getInteger("kurz", 0), DREH = Integer.getInteger("dreh", 80), EXOT = Integer.getInteger("exot", 115), OFT = Integer.getInteger("oft", 165), NAH = Integer.getInteger("nah", 200);
+    /** zwei Nachbarbuchstaben vertauscht, sonst gleich */
+    static boolean dreher(String a, String b) { if (a.length() != b.length()) return false; int i = 0; while (i < a.length() && a.charAt(i) == b.charAt(i)) i++; return i + 1 < a.length() && a.charAt(i) == b.charAt(i + 1) && a.charAt(i + 1) == b.charAt(i) && a.substring(i + 2).equals(b.substring(i + 2)); }
+    /** klein getippt, aber es gibt nur ein seltenes kurzes Wort mit Großbuchstaben oder Umlaut: ein häufiges anderes ist wahrscheinlicher */
+    static List<Info> exoten(String typed, List<Info> l) { if (EXOT == 0 || typed.length() > 4) return l; Info f = l.isEmpty() ? null : l.get(0); if (f == null || f.score < 1000000 || f.word.equals(typed) || prob(f.word) > EXOT || l.stream().anyMatch(i -> i.word.equals(typed))) return l;
+        if (l.stream().noneMatch(i -> i.score < 1000000 && i.score >= NAH * 1000 && prob(i.word) >= OFT)) return l; List<Info> r = new ArrayList<>(l); r.removeIf(i -> i.score >= 1000000 && prob(i.word) <= EXOT); return r; }
+    static List<Info> umlaute(String typed, List<Info> l1) { List<Info> l = exoten(typed, l1), r = new ArrayList<>(); for (Info i : l) r.add(new Info(i.word, i.score - abzug(typed, i) + (i.score < 1000000 && dreher(typed.toLowerCase(), i.word.toLowerCase()) ? DREH * 1000 : 0), i.kind)); r.sort((a, b) -> Integer.compare(b.score, a.score)); return r; }
 
     static final double KNAPP = Double.parseDouble(System.getProperty("knapp", "30"));
 

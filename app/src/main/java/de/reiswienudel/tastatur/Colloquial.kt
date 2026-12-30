@@ -15,6 +15,6 @@ object Colloquial {
         dat icke nüscht kieken büschen lütt
         sorry sry ok oki oke okay okidoki lol omg rofl hdl lg vg mfg glg btw
         digga diggah brudi bro mega nice cool chillig chillen gechillt cringe sus safe wild
-        insta tiktok whatsapp handy app apps wlan
+        insta tiktok whatsapp
     """.split(Regex("\\s+")).filterTo(HashSet()) { it.isNotEmpty() }
 }

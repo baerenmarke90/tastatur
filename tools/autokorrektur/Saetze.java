@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import com.android.inputmethod.latin.*;
+import java.nio.file.*;
+import java.util.*;
+/**
+ * Tippt ganze Sätze mit ungenauen Fingern und zählt, was am Ende dasteht. Anders als Messen kennt es die Wörter davor, wie Suggest.kt.
+ * Aufruf: Saetze lib dict sätze umgangssprache stärke streuung schlampig runden
+ */
+public class Saetze {
+    record Tap(char c, int x, int y) {}
+    static Set<String> frei = new HashSet<>();
+    static Map<String, List<Messen.Info>> nachWort = new HashMap<>();
+
+    static List<Messen.Info> fragen(List<Tap> taps, List<String> davor) {
+        int n = taps.size(), k = Math.min(3, Math.max(1, davor.size())); int[] cp = new int[48], xs = new int[Math.max(n, 1)], ys = new int[Math.max(n, 1)]; Arrays.fill(cp, -1);
+        for (int i = 0; i < n; i++) { cp[i] = taps.get(i).c; xs[i] = taps.get(i).x; ys[i] = taps.get(i).y; }
+        int[][] vor = new int[k][]; boolean[] anfang = new boolean[k];
+        if (davor.isEmpty()) { vor[0] = new int[0]; anfang[0] = true; } else for (int i = 0; i < k; i++) vor[i] = davor.get(davor.size() - 1 - i).codePoints().toArray();
+        int[] count = new int[1], out = new int[48 * 18], sc = new int[18], idx = new int[18], ty = new int[18], conf = new int[1]; float[] w = {-1f};
+        BinaryDictionary.getSuggestionsNative(Messen.dict, Messen.prox, Messen.session, xs, ys, new int[xs.length], new int[xs.length], cp, n, new int[]{0, 0, 1, 0, 1000}, vor, anfang, k, count, out, sc, idx, ty, conf, w);
+        List<Messen.Info> l = new ArrayList<>();
+        for (int j = 0; j < count[0]; j++) { int len = 0; while (len < 48 && out[j * 48 + len] != 0) len++; if (len > 0) l.add(new Messen.Info(new String(out, j * 48, len), sc[j], ty[j])); }
+        l.sort((a, b) -> Integer.compare(b.score(), a.score())); return l;
+    }
+    static Integer punkte(String wort, List<String> davor) {
+        for (var i : nachWort.computeIfAbsent(String.join(" ", davor), x -> fragen(List.of(), davor))) if (i.word().equals(wort)) return i.score();
+        return null;
+    }
+
+    static String warum = "";
+    /** wie Suggest.shouldBeAutoCorrected und Certainty, mit den Wörtern davor */
+    static String schreiben(String typed, List<Messen.Info> l0, List<String> davor, float c) {
+        warum = "";
+        if (frei.contains(typed)) return typed;
+        var l = Messen.umlaute(typed, l0);
+        var same = l.stream().filter(i -> i.word().equals(typed)).findFirst().orElse(null);
+        var first = l.stream().filter(i -> !i.word().equals(typed)).findFirst().orElse(null);
+        if (first == null) return typed;
+        int limit = (int) ((1.14 - 0.2 * Math.pow(c + 0.47, 3.5)) * 900000); boolean kontext = false;
+        Integer f = punkte(first.word(), davor), t = punkte(typed, davor);
+        if (same != null || typed.length() < 2) {
+            if (first.score() <= limit) { kontext = true; if ("aus".equals(System.getProperty("kontext"))) return typed; if (f == null || t != null && f - t <= 20) return typed; }
+        }
+        float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f && !(Messen.KURZ > 0 && Messen.prob(first.word()) >= Messen.KURZ)) th = Math.max(th, 0.188f);
+        if (!first.ok() || Messen.norm(typed, first) < th || first.word().length() > typed.length() + 2 || first.word().length() > 12 && first.word().contains(" ")) return typed;
+        if (same != null && same.score() > limit) {
+            if (first.score() < limit) return typed;
+            if ((f == null ? 0 : f) + 5 + (first.score() > same.score() ? 5 : 0) < (t == null ? 0 : t) + 20) return typed;
+        }
+        Messen.Info second = null; for (var i : l) if (!i.word().equalsIgnoreCase(first.word()) && !i.word().equalsIgnoreCase(typed)) { second = i; break; }
+        if (second != null && !first.word().equalsIgnoreCase(typed)) {
+            if (first.score() < 1000000 ? first.score() - second.score() < Messen.KNAPP * 1000 : first.score() < Messen.SELTEN * 1000 && second.score() >= Messen.STARK * 1000 && second.score() < 1000000) return typed;
+        }
+        warum = same == null ? "unbekannt" : kontext ? "Satz" : "Wert";
+        return first.word();
+    }
+
+    /** Finger streuen um die Mitte, dazu selten ein Dreher, ein fehlender oder ein doppelter Buchstabe. */
+    static List<Tap> tippen(String wort, double streu, double schlampig, Random z) {
+        StringBuilder s = new StringBuilder(wort.toLowerCase());
+        for (int i = 0; i < s.length(); i++) { double r = z.nextDouble(); if (r < schlampig && i + 1 < s.length()) { char a = s.charAt(i); s.setCharAt(i, s.charAt(i + 1)); s.setCharAt(i + 1, a); i++; }
+            else if (r < 2 * schlampig && s.length() > 2) s.deleteCharAt(i--); else if (r < 2.5 * schlampig) { s.insert(i, s.charAt(i)); i++; } }
+        List<Tap> l = new ArrayList<>();
+        for (char q : s.toString().toCharArray()) { char ch = q == 'ß' ? 's' : q; var k = Messen.keys.stream().filter(e -> e.code() == ch).findFirst().orElseThrow();
+            int n = q == 'ß' ? 2 : 1; for (int j = 0; j < n; j++) { double x = k.x() + k.w() / 2.0 + Math.max(-90, Math.min(90, z.nextGaussian() * streu * 97)), y = k.y() + k.h() / 2.0 + Math.max(-100, Math.min(100, z.nextGaussian() * streu * 115 + 6));
+                Messen.Key hit = null; double best = 1e9; for (var e : Messen.keys) { if (!Character.isLetter(e.code())) continue; double dx = Math.max(0, Math.max(e.x() - 6 - x, x - e.x() - e.w() - 6)), dy = Math.max(0, Math.max(e.y() - 14 - y, y - e.y() - e.h() - 14)), d = dx * dx + dy * dy; if (d < best) { best = d; hit = e; } }
+                l.add(new Tap((char) hit.code(), (int) x, (int) y)); } }
+        return l;
+    }
+
+    public static void main(String[] a) throws Exception {
+        System.load(a[0]); Messen.setup(a[1]); for (String w : Files.readString(Path.of(a[3])).split("\\s+")) frei.add(w);
+        float c = Float.parseFloat(a[4]); double streu = Double.parseDouble(a[5]), schlampig = Double.parseDouble(a[6]); int runden = Integer.parseInt(a[7]);
+        int n = 0, vertippt = 0, gut = 0, stehen = 0, falsch = 0, kaputt = 0, gross = 0; Map<String, Integer> warumKaputt = new TreeMap<>(), liste = new TreeMap<>(); Random z = new Random(7);
+        for (int r = 0; r < runden; r++) for (String line : Files.readAllLines(Path.of(a[2]))) { if (line.startsWith("#") || line.isBlank()) continue; String[] w = line.split(" "); List<String> davor = new ArrayList<>();
+            for (int i = 0; i < w.length; i++) { String soll = w[i]; var taps = tippen(soll, streu, schlampig, z); StringBuilder b = new StringBuilder(); taps.forEach(q -> b.append(q.c)); String typed = b.toString();
+                String ist = schreiben(typed, fragen(taps, davor), davor, c); n++; boolean fehler = !typed.equals(soll.toLowerCase()), ok = ist.equalsIgnoreCase(soll);
+                if (fehler) { vertippt++; if (ok) gut++; else if (ist.equals(typed)) stehen++; else falsch++; } else if (!ok) { kaputt++; warumKaputt.merge(warum, 1, Integer::sum); }
+                if (ok && i > 0 && !ist.equals(soll)) gross++;
+                if (!ok) liste.merge((fehler ? ist.equals(typed) ? "stehen " : "falsch " : "KAPUTT ") + (i > 0 ? w[i - 1] : "^") + " | " + typed + " → " + ist + " statt " + soll + (fehler ? "" : " (" + warum + ")"), 1, Integer::sum);
+                else if (i > 0 && !ist.equals(soll)) liste.merge("GROSS " + w[i - 1] + " | " + typed + " → " + ist + " statt " + soll, 1, Integer::sum);
+                davor.add(i == 0 && !Character.isUpperCase(soll.charAt(0)) ? soll : soll); } }
+        System.out.printf(Locale.GERMAN, "Stärke %.2f, Finger %.2f: %d Wörter, vertippt %d (%.1f %%): richtig %.1f %%, stehen %.1f %%, falsch %.1f %% | richtig getippt und verdorben %d (%.2f %%) %s | Groß/klein falsch %d (%.1f %%) | am Ende falsch %.1f %% aller Wörter%n", c, streu, n, vertippt, 100.0 * vertippt / n,
+            100.0 * gut / vertippt, 100.0 * stehen / vertippt, 100.0 * falsch / vertippt, kaputt, 100.0 * kaputt / (n - vertippt), warumKaputt, gross, 100.0 * gross / n, 100.0 * (stehen + falsch + kaputt) / n);
+        if (System.getProperty("zeig") != null) liste.entrySet().stream().filter(e -> e.getKey().startsWith(System.getProperty("zeig"))).sorted((x, y) -> y.getValue() - x.getValue()).limit(Integer.getInteger("zahl", 60)).forEach(e -> System.out.println(e.getValue() + "× " + e.getKey()));
+    }
+}

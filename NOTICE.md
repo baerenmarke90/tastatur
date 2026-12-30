@@ -61,6 +61,8 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Tastengrößen:** Tasten, Lücken und Ränder haben neue Maße (`config.xml`, `KeyboardParams.addEdgeGap`), und die unterste Buchstabenreihe füllt den Platz neben Umschalt- und Löschtaste (`KeyboardParser.kt`).
 - **Zeichen beim Gedrückthalten:** Die Blase sitzt mittig über der Taste und ist so breit wie sie (`PopupKeysKeyboard.java`, `KeyPreviewChoreographer.java`, `KeyPreviewDrawParams.java`). Was eine eigene Taste hat, steht ab Werk nicht noch einmal da, darum haben u und o die Ziffern.
 - **Namen der Apps** als Vorschläge: am 29.12.2026 entfernt, seit dem 30.12.2026 wieder da, mit Schalter und ab Werk aus. Sie werden nie von selbst eingesetzt und beim Ausschalten gelöscht (`AppsBinaryDictionary.java`, `AppNames.kt`).
+- **Kurze Wörter:** Seltene Kürzel und Exoten („UN“, „mA“) verdrängen kein häufiges Wort mehr, und vertauschte Buchstaben zählen mehr (`Certainty.kt`).
+- **Tippprotokoll:** nur in Testfassungen und ab Werk aus. Es bleibt auf dem Gerät und verfällt nach sieben Tagen (`src/debug/…/TypingLog.kt`, eingehängt in `InputLogic.java`). In der Fassung für alle fehlt es.
 - **Lieber keine Verbesserung als eine falsche:** Passt ein zweites Wort fast genauso gut, bleibt das getippte stehen. Getippte Umlaute zählen (`Certainty.kt`).
 - **Zwei Wörter auf einmal:** aus dem, was man selbst öfter schreibt, und aus festen Wendungen (`TwoWords.kt`, `Phrases.kt`). Abschaltbar.
 - **Zwischenablage-Knopf:** öffnet immer die Seite. Merkt sich die Tastatur nichts, kann man das dort einschalten oder nur einfügen (`ClipboardOffer.kt`, `clipboard_off.xml`, eingehängt in `ClipboardHistoryView.kt`, `KeyboardState.kt` und `InputLogic.java`).

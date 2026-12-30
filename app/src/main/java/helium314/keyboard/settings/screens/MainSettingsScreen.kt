@@ -34,6 +34,7 @@ import de.reiswienudel.tastatur.Page
 import de.reiswienudel.tastatur.Segments
 import de.reiswienudel.tastatur.Symbol
 import de.reiswienudel.tastatur.TryField
+import de.reiswienudel.tastatur.TypingLogEntry
 import de.reiswienudel.tastatur.rememberKeyboardStatus
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils.displayName
@@ -76,6 +77,7 @@ fun MainSettingsScreen(
                 }
             }
             TryField(Modifier.padding(horizontal = 16.dp))
+            TypingLogEntry { open(SettingsDestination.TypingLog) } // nothing outside of test versions
             Headline(stringResource(R.string.settings_typing))
             Segments(
                 { Entry(Page.TYPING, R.drawable.lucide_text_align_start, open) },

@@ -29,6 +29,7 @@ import de.reiswienudel.tastatur.CorrectionStrength;
 import de.reiswienudel.tastatur.Replacement;
 import de.reiswienudel.tastatur.Replacements;
 import de.reiswienudel.tastatur.TouchSpots;
+import de.reiswienudel.tastatur.TypingLog;
 import de.reiswienudel.tastatur.TypoWatcher;
 import de.reiswienudel.tastatur.Typos;
 import helium314.keyboard.compat.AppWorkarounds;
@@ -139,6 +140,9 @@ public final class InputLogic {
     private boolean mRevertedTooStrong = false;
 
     private final TypoWatcher mTypoWatcher = new TypoWatcher((from, to, byKeyboard) -> {
+        logChange(from, to, byKeyboard);
+        return Unit.INSTANCE;
+    }, (from, to, byKeyboard) -> {
         learnTypo(from, to, byKeyboard);
         return Unit.INSTANCE;
     });
@@ -1564,6 +1568,11 @@ public final class InputLogic {
         mRevertedWord = null;
     }
 
+    /** Only does something in test versions. */
+    private void logChange(final String from, final String to, final boolean byKeyboard) {
+        if (mayLearnTypos(Settings.getValues())) TypingLog.changed(mLatinIME, from, to, byKeyboard);
+    }
+
     private boolean mayLearnTypos(final SettingsValues settingsValues) {
         return settingsValues.mUsePersonalizedDicts && !settingsValues.mIncognitoModeEnabled && settingsValues.needsToLookupSuggestions();
     }
@@ -2046,6 +2055,7 @@ public final class InputLogic {
         }
         if (mayLearnTypos(inputTransaction.getSettingsValues()) && !TextUtils.isEmpty(originallyTypedWord)) {
             mRevertedWord = originallyTypedWord.toString();
+            TypingLog.reverted(mLatinIME, mRevertedWord, committedWordString);
             mRevertedTooStrong = mayAdaptStrength(inputTransaction.getSettingsValues()) && !mRevertedWord.equalsIgnoreCase(committedWordString)
                     && Typos.INSTANCE.find(mRevertedWord) == null;
         }
@@ -2525,6 +2535,10 @@ public final class InputLogic {
         }
         final String typedWord = mWordComposer.getTypedWord();
         mConnection.commitText(chosenWord, 1);
+        if (!mWordComposer.isBatchMode() && mayLearnTypos(settingsValues))
+            TypingLog.word(mLatinIME, typedWord, chosenWord, commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK, mDictionaryFacilitator.isInMainDictionary(typedWord),
+                    ngramContext, mSuggestedWords, mWordComposer.getInputPointers(), KeyboardSwitcher.getInstance().getKeyboard(),
+                    mDictionaryFacilitator::getMainFrequency);
         if (!mWordComposer.isBatchMode())
             mTypoWatcher.onWord(mConnection.getExpectedSelectionStart() - chosenWord.length(), typedWord, chosenWord,
                     commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK);

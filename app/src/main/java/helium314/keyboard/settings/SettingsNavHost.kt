@@ -18,7 +18,9 @@ import de.reiswienudel.tastatur.PageMotion
 import de.reiswienudel.tastatur.PageScreen
 import de.reiswienudel.tastatur.ReplacementsScreen
 import de.reiswienudel.tastatur.SetupScreen
+import de.reiswienudel.tastatur.TypingLogScreen
 import de.reiswienudel.tastatur.TyposScreen
+import helium314.keyboard.latin.BuildConfig
 import de.reiswienudel.tastatur.rememberKeyboardStatus
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
@@ -83,6 +85,9 @@ fun SettingsNavHost(
         composable(SettingsDestination.Replacements) {
             ReplacementsScreen(onBack = ::goBack)
         }
+        if (BuildConfig.DEBUG) composable(SettingsDestination.TypingLog) {
+            TypingLogScreen(onBack = ::goBack)
+        }
         composable(SettingsDestination.Typos) {
             TyposScreen(onBack = ::goBack)
         }
@@ -137,6 +142,7 @@ object SettingsDestination {
     const val Setup = "setup"
     const val Replacements = "replacements"
     const val Typos = "typos"
+    const val TypingLog = "typing_log"
     const val LearnedWords = "learned_words"
     const val Page = "page/"
     const val Debug = "debug"
