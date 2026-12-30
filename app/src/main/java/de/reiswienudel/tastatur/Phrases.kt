@@ -13,6 +13,16 @@ object Phrases {
         i you he she it we they the a an to for of in on at and or but how what where when who can could have has had is are was will would do don't no not so if that see good let thank
     """.split(Regex("\\s+")).filterTo(HashSet()) { it.isNotEmpty() }
 
+    /** After these, too, a set phrase is only one of many ways to go on. */
+    private val LOOSE = """
+        mich dich uns euch mir dir ihm ihr ihnen sich weiß wollte will komme kommst muss möchte hoffe kann macht machst klingt hört sieht heute morgen gerade leider kurz
+        etwas später gerne woche jahr zeit fragen anhang jeden keinen anderen nächsten letzten
+        me my am know look forward please late nice call at way
+    """.split(Regex("\\s+")).filterTo(HashSet()) { it.isNotEmpty() }
+
+    /** Whether hardly anything else comes after [word], such as after "Vielen". */
+    fun isExpectedAfter(word: String) = word !in OPEN && word !in LOOSE
+
     /** What comes after [before], whose last word is right before the cursor. The more words match, the better. */
     fun after(before: List<String>, atStart: Boolean, locale: Locale): String? {
         val phrases = (if (locale.language == "de") german else if (locale.language == "en") english else return null)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only. Für diese App gezeichnet, Strichstärke wie die übrigen Symbole. Weiß, weil die Tastatur nur weiße Bilder einfärbt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M3 17v-4l2.2-5.9A2 2 0 0 1 7.1 5.8h9.8a2 2 0 0 1 1.9 1.3L21 13v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" android:strokeColor="#FFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M3 12.5h18M6.8 15.3h0.7M16.5 15.3h0.7" android:strokeColor="#FFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M6.5 18v2" android:strokeColor="#FFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M17.5 18v2" android:strokeColor="#FFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

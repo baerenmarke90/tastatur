@@ -2,6 +2,7 @@
  * Copyright (C) 2010 The Android Open Source Project
  * modified
  * SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
+ * Changed on 2026-12-30 for this app, see NOTICE.md.
  */
 
 package helium314.keyboard.keyboard;
@@ -30,6 +31,7 @@ import androidx.annotation.Nullable;
 import helium314.keyboard.keyboard.emoji.EmojiPageKeyboardView;
 import helium314.keyboard.keyboard.internal.KeyDrawParams;
 import helium314.keyboard.keyboard.internal.KeyVisualAttributes;
+import helium314.keyboard.keyboard.internal.keyboard_parser.EmojiParserKt;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
 import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.common.ColorType;
@@ -194,7 +196,7 @@ public class KeyboardView extends View {
         requestLayout();
         mFontSizeMultiplier = mKeyboard.mId.getElement().isEmojiLayout()
                 // In the case of EmojiKeyFit, the size of emojis is taken care of by the size of the keys
-                ? (Settings.getValues().mEmojiKeyFit ? 1 : Settings.getValues().mFontSizeMultiplierEmoji)
+                ? (Settings.getValues().mEmojiKeyFit ? 1 : Settings.getValues().mFontSizeMultiplierEmoji) / EmojiParserKt.EMOJI_SPACE
                 : Settings.getValues().mFontSizeMultiplier;
         mHintFontSizeMultiplier = Settings.getValues().mHintFontSizeMultiplier;
     }

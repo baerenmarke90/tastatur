@@ -68,6 +68,11 @@ class ClipboardHistoryManager(
         }
     }
 
+    /** The user has just turned the history on: what is in the clipboard now is its first entry. */
+    fun start() = fetchPrimaryClip()
+
+    fun hasClip() = clipboardManager.hasPrimaryClip()
+
     // todo for later
     //  care about other clip items than first?
     private fun fetchPrimaryClip() {

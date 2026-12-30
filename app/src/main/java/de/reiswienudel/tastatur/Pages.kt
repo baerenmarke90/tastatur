@@ -317,5 +317,6 @@ fun PageScreen(page: Page, onBack: () -> Unit) {
     fun List<Part>.rows(): List<Any?> = flatMap { part -> listOfNotNull(part.title) + part.items.map { item -> item.key.takeIf { item.shown(prefs) } } }
     val parts = remember(page, changes) { page.parts.rows() }
     val more = remember(page, changes) { page.more.rows() }
-    SearchSettingsScreen(onClickBack = onBack, title = stringResource(page.title), settings = parts, more = more)
+    SearchSettingsScreen(onClickBack = onBack, title = stringResource(page.title), settings = parts, more = more,
+        top = { if (page == Page.COLORS || page == Page.SIZE) KeyboardPreview(changes) })
 }

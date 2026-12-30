@@ -87,9 +87,9 @@ fun Line(
     val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     val below: (@Composable () -> Unit)? = text?.takeIf { it.isNotEmpty() }?.let { { Text(it) } }
     if (onClick == null) {
-        SegmentedListItem(shapes, modifier, leadingContent = start, trailingContent = end, supportingContent = below, colors = colors) { Text(title) }
+        SegmentedListItem(shapes, modifier, leadingContent = start, trailingContent = end, supportingContent = below, verticalAlignment = Alignment.CenterVertically, colors = colors) { Text(title) }
     } else {
-        SegmentedListItem(onClick, shapes, modifier, leadingContent = start, trailingContent = end, supportingContent = below, colors = colors) { Text(title) }
+        SegmentedListItem(onClick, shapes, modifier, leadingContent = start, trailingContent = end, supportingContent = below, verticalAlignment = Alignment.CenterVertically, colors = colors) { Text(title) }
     }
 }
 

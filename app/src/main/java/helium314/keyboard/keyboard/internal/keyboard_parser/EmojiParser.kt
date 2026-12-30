@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Changed on 2026-12-30 for this app, see NOTICE.md.
 package helium314.keyboard.keyboard.internal.keyboard_parser
 
 import android.content.Context
@@ -71,6 +72,9 @@ class EmojiParser(private val params: KeyboardParams, private val context: Conte
     }
 }
 
+/** Emojis stand further apart than letters, but are drawn in the same size as before. */
+const val EMOJI_SPACE = 1.14f
+
 fun getEmojiKeyDimensions(params: KeyboardParams, context: Context): Pair<Float, Float> {
     // determine key width for default settings (no number row, no one-handed mode, 100% height and bottom padding scale)
     // this is a bit long, but ensures that emoji size stays the same, independent of these settings
@@ -85,6 +89,9 @@ fun getEmojiKeyDimensions(params: KeyboardParams, context: Context): Pair<Float,
         context.resources.getDimensionPixelSize(R.dimen.config_emoji_category_page_id_height)
     var keyHeight =
         emojiKeyboardHeight * params.mDefaultRowHeight * Settings.getValues().mKeyboardHeightScale // still apply height scale to key
+
+    keyWidth *= EMOJI_SPACE
+    keyHeight *= EMOJI_SPACE
 
     if (Settings.getValues().mEmojiKeyFit) {
         keyWidth *= Settings.getValues().mFontSizeMultiplierEmoji

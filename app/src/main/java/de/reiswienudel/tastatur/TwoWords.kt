@@ -26,6 +26,8 @@ object TwoWords {
     private const val MIN_SECOND = 230
     /** Third place: the most likely single words stay where they were. */
     private const val PLACE = 2
+    /** The middle of the strip, for a set phrase after a word that hardly leaves a choice, unless the user usually writes something else here. */
+    private const val MIDDLE = 0
 
     /** [next] are the suggestions for the next word, [after] gives those for any other context. */
     fun add(suggestions: MutableList<SuggestedWordInfo>, next: Collection<SuggestedWordInfo>, context: NgramContext, locale: Locale, learned: Boolean,
@@ -34,9 +36,11 @@ object TwoWords {
         val blocked = blocked()
         fun SuggestedWordInfo.fits() = mWord.length <= MAX_LENGTH && mWord.lowercase(locale) !in blocked && suggestions.none { it.mWord.equals(mWord, true) }
         val pair = (if (learned) learned(next, context, after) else null)?.takeIf { it.fits() }
-            ?: phrase(context, locale)?.let { info(it, Dictionary.DICTIONARY_HARDCODED) }?.takeIf { it.fits() }
-            ?: return
-        suggestions.add(minOf(PLACE, suggestions.size), pair)
+        if (pair != null) return suggestions.add(minOf(PLACE, suggestions.size), pair)
+        val phrase = phrase(context, locale)?.let { info(it, Dictionary.DICTIONARY_HARDCODED) }?.takeIf { it.fits() } ?: return
+        val habit = learned && suggestions.firstOrNull()?.let { it.isLearned && it.mScore >= MIN_FIRST } == true
+        val expected = Phrases.isExpectedAfter(context.extractPrevWordsContextArray().last().lowercase(locale))
+        suggestions.add(if (expected && !habit) MIDDLE else minOf(PLACE, suggestions.size), phrase)
     }
 
     private fun learned(next: Collection<SuggestedWordInfo>, context: NgramContext, after: (NgramContext) -> Collection<SuggestedWordInfo>) =

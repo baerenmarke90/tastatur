@@ -829,12 +829,7 @@ public final class InputLogic {
                 handleLanguageSwitchKey();
                 break;
             case KeyCode.CLIPBOARD:
-                // Note: If clipboard history is enabled, switching to clipboard keyboard
-                // is being handled in {@link KeyboardState#onEvent(Event,int)}.
-                // If disabled, current clipboard content is committed.
-                if (!sv.mClipboardHistoryEnabled) {
-                    paste(mLatinIME.getCurrentInputEditorInfo().packageName);
-                }
+                // Switching to clipboard keyboard is being handled in {@link KeyboardState#onEvent(Event,int)}.
                 break;
             case KeyCode.CLIPBOARD_PASTE:
                 paste(mLatinIME.getCurrentInputEditorInfo().packageName);

@@ -63,6 +63,10 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Namen der Apps** als Vorschläge: am 29.12.2026 entfernt, seit dem 30.12.2026 wieder da, mit Schalter und ab Werk aus. Sie werden nie von selbst eingesetzt und beim Ausschalten gelöscht (`AppsBinaryDictionary.java`, `AppNames.kt`).
 - **Lieber keine Verbesserung als eine falsche:** Passt ein zweites Wort fast genauso gut, bleibt das getippte stehen. Getippte Umlaute zählen (`Certainty.kt`).
 - **Zwei Wörter auf einmal:** aus dem, was man selbst öfter schreibt, und aus festen Wendungen (`TwoWords.kt`, `Phrases.kt`). Abschaltbar.
+- **Zwischenablage-Knopf:** öffnet immer die Seite. Merkt sich die Tastatur nichts, kann man das dort einschalten oder nur einfügen (`ClipboardOffer.kt`, `clipboard_off.xml`, eingehängt in `ClipboardHistoryView.kt`, `KeyboardState.kt` und `InputLogic.java`).
+- **Halten einer Taste:** Solange ihre Zeichen zu sehen sind, treten die anderen Tasten zurück (`Veil.kt`, eingehängt in `MainKeyboardView.java`).
+- **Emojis:** Die Taste ist ab Werk da. Auf der Seite stehen sie weiter auseinander (`EmojiParser.kt`, `KeyboardView.java`), mit eigenen Symbolen für die Gruppen (`emoji_*.xml`), die der Vorlage für „Material“ und „Rounded“ sind entfernt.
+- **Vorschau:** Über „Farben und Stil“ und „Größe und Form“ steht die Tastatur so, wie sie gerade eingestellt ist (`KeyboardPreview.kt`).
 - **Weitere Apps:** eine Seite mit Verweisen auf die anderen Apps von Reis wie Nudel im Play Store (`OurApps.kt`).
 - **Wörterbuch Englisch (USA):** wieder das unveränderte aus Android, ohne die Ergänzungen von OpenBoard.
 - **Querformat:** Eine Kamera in der oberen Hälfte des Bildschirms macht die Tastatur nicht mehr schmaler (`ResourceUtils.java`).

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Changed on 2026-12-30 for this app, see NOTICE.md.
 
 package helium314.keyboard.keyboard.clipboard
 
@@ -12,7 +13,10 @@ import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import de.reiswienudel.tastatur.ClipboardOffer
 import helium314.keyboard.event.HapticEvent
 import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardElement
@@ -24,6 +28,7 @@ import helium314.keyboard.keyboard.PointerTracker
 import helium314.keyboard.keyboard.internal.KeyDrawParams
 import helium314.keyboard.keyboard.internal.KeyVisualAttributes
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.ClipboardHistoryManager
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
@@ -54,6 +59,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
 
     private lateinit var clipboardRecyclerView: ClipboardHistoryRecyclerView
     private lateinit var placeholderView: TextView
+    private val offer by lazy { ClipboardOffer(findViewById(R.id.clipboard_off)) }
     private val toolbarKeys = mutableListOf<ImageButton>()
     private lateinit var clipboardAdapter: ClipboardAdapter
 
@@ -163,9 +169,10 @@ class ClipboardHistoryView @JvmOverloads constructor(
         placeholderView.apply {
             KeyboardTypeface.applyToTextView(this)
             setTextColor(params.mTextColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat() * 2)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat() * 0.8f)
         }
         clipboardRecyclerView.apply {
+            if (isGone) isVisible = true
             adapter = clipboardAdapter
             val keyboardWidth = ResourceUtils.getKeyboardWidth(context, settings.current)
             layoutParams.width = keyboardWidth
@@ -185,8 +192,25 @@ class ClipboardHistoryView @JvmOverloads constructor(
             setPadding(leftPadding, paddingTop, rightPadding, paddingBottom)
         }
 
+        if (settings.current.mClipboardHistoryEnabled) offer.hide() else offerHistory()
+
         // absurd workaround so Android sets the correct color from stateList (depending on "activated")
         toolbarKeys.forEach { it.isEnabled = false; it.isEnabled = true }
+    }
+
+    private fun offerHistory() {
+        clipboardRecyclerView.isGone = true
+        placeholderView.isVisible = false
+        fun feedback() = AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
+        offer.show(Settings.getValues().mColors, clipboardRecyclerView.layoutParams.height, clipboardHistoryManager.hasClip(), onPaste = {
+            feedback()
+            listOf(KeyCode.CLIPBOARD_PASTE, KeyCode.ALPHA).forEach { keyboardActionListener.onCodeInput(it, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false) }
+        }, onStart = {
+            feedback()
+            clipboardHistoryManager.start()
+            clipboardRecyclerView.isVisible = true
+            clipboardRecyclerView.adapter = clipboardAdapter // also shows that nothing was copied yet
+        })
     }
 
     fun stopClipboardHistory() {

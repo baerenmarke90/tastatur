@@ -32,6 +32,7 @@ import androidx.annotation.Nullable;
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.accessibility.MainKeyboardAccessibilityDelegate;
 import helium314.keyboard.compat.ConfigurationCompatKt;
+import de.reiswienudel.tastatur.Veil;
 import helium314.keyboard.keyboard.internal.DrawingPreviewPlacerView;
 import helium314.keyboard.keyboard.internal.DrawingProxy;
 import helium314.keyboard.keyboard.internal.GestureFloatingTextDrawingPreview;
@@ -124,6 +125,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     private final NonDistinctMultitouchHelper mNonDistinctMultitouchHelper;
 
     private final TimerHandler mTimerHandler;
+    private final Veil mVeil = new Veil(this, Settings.getValues().mColors.get(ColorType.MAIN_BACKGROUND));
     private final int mLanguageOnSpacebarHorizontalMargin;
 
     private MainKeyboardAccessibilityDelegate mAccessibilityDelegate;
@@ -478,6 +480,12 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     }
 
     @Override
+    protected void onDraw(@NonNull final Canvas canvas) {
+        super.onDraw(canvas);
+        mVeil.draw(canvas);
+    }
+
+    @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         installPreviewPlacerView();
@@ -487,6 +495,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mDrawingPreviewPlacerView.removeAllViews();
+        mVeil.drop();
     }
 
     // Implements {@link DrawingProxy@showPopupKeysKeyboard(Key,PointerTracker)}.
@@ -539,6 +548,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         // {@link KeyboardView#showKeyPreview(PointerTracker)}.
         final int pointY = key.getY() + mKeyPreviewDrawParams.getVisibleOffset();
         popupKeysKeyboardView.showPopupKeysPanel(this, this, pointX, pointY, mKeyboardActionListener);
+        mVeil.show(key);
         return popupKeysKeyboardView;
     }
 
@@ -573,6 +583,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
     @Override
     public void onDismissPopupKeysPanel() {
+        mVeil.hide();
         if (isShowingPopupKeysPanel()) {
             mPopupKeysPanel.removeFromParent();
             mPopupKeysPanel = null;

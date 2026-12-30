@@ -4,7 +4,7 @@
     <string name="english_ime_name">Tastatur</string>
     <string name="spell_checker_service_name">Rechtschreibprüfung (Tastatur)</string>
     <string name="android_spell_checker_settings">Rechtschreibprüfung</string>
-    <string name="theme_name_app">Wie meine anderen Apps</string>
+    <string name="theme_name_app">Standard</string>
     <string name="setup_enable_title">Tastatur einschalten</string>
     <string name="setup_enable_text">Android warnt dich gleich, dass eine Tastatur alles Getippte sehen kann. Diese hat keinen Zugriff auf das Internet. Nur Android selbst kann Einstellungen und gelernte Wörter in die Sicherung deines Handys mitnehmen, zu Google nur verschlüsselt. Das kannst du in den Einstellungen ausschalten.</string>
     <string name="setup_enable_button">Einschalten</string>
@@ -104,6 +104,11 @@
     <string name="apps_text">Schlägt beim Tippen die Namen deiner installierten Apps vor. Dafür liest die Tastatur, welche Apps du starten kannst. Die Namen bleiben auf dem Gerät und werden gelöscht, sobald du das ausschaltest. Schreibst du selbst einen, lernt sie ihn wie jedes andere Wort.</string>
     <string name="page_typing">Autokorrektur und Vorschläge</string>
     <string name="page_typing_sub">Auch gelernte Wörter und Namen aus Kontakten</string>
+    <string name="clipboard_off_title">Kopiertes merken?</string>
+    <string name="clipboard_off_text">Dann findest du hier, was du zuletzt kopiert hast. Es bleibt auf deinem Gerät.</string>
+    <string name="clipboard_off_paste">Einfügen</string>
+    <string name="clipboard_off_start">Einschalten</string>
+    <string name="clipboard_empty">Noch nichts kopiert</string>
     <string name="page_clipboard">Zwischenablage</string>
     <string name="page_clipboard_sub">Kopiertes merken und vorschlagen</string>
     <string name="page_colors">Farben und Stil</string>

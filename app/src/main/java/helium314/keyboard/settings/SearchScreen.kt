@@ -69,6 +69,7 @@ fun SearchSettingsScreen(
     title: String,
     settings: List<Any?>,
     more: List<Any?> = emptyList(), // rarely needed, folded at first
+    top: @Composable () -> Unit = {},
     content: @Composable (ColumnScope.() -> Unit)? = null // overrides settings if not null
 ) {
     SearchScreen(
@@ -83,6 +84,7 @@ fun SearchSettingsScreen(
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
                     ) {
+                        top()
                         Sections(settings)
                         if (more.any { it is String }) {
                             var open by rememberSaveable { mutableStateOf(false) }

@@ -2,6 +2,7 @@
  * Copyright (C) 2011 The Android Open Source Project
  * modified
  * SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
+ * Changed on 2026-12-30 for this app, see NOTICE.md.
  */
 package helium314.keyboard.keyboard.internal
 
@@ -470,10 +471,8 @@ class KeyboardState(private val switchActions: SwitchActions) {
         } else when (code) {
             KeyCode.EMOJI -> toggleLayout(Utility.EMOJI, autoCapsFlags, recapitalizeMode)
             KeyCode.ALPHA -> resetToAlpha(autoCapsFlags, recapitalizeMode)
-            // Note: Printing clipboard content is handled in InputLogic.handleFunctionalEvent
-            KeyCode.CLIPBOARD -> if (Settings.getValues().mClipboardHistoryEnabled) {
-                toggleLayout(Utility.CLIPBOARD, autoCapsFlags, recapitalizeMode)
-            }
+            // without history the page offers to turn it on
+            KeyCode.CLIPBOARD -> toggleLayout(Utility.CLIPBOARD, autoCapsFlags, recapitalizeMode)
             KeyCode.NUMPAD -> toggleLayout(Utility.NUMPAD, autoCapsFlags, recapitalizeMode)
             KeyCode.DPAD -> toggleLayout(Utility.DPAD, autoCapsFlags, recapitalizeMode)
             KeyCode.SYMBOL -> toggleLayout(Utility.SYMBOLS, autoCapsFlags, recapitalizeMode)

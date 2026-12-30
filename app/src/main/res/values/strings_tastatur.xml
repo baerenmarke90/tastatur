@@ -4,7 +4,7 @@
     <string name="english_ime_name">Keyboard</string>
     <string name="spell_checker_service_name">Spell checker (Keyboard)</string>
     <string name="android_spell_checker_settings">Spell checker settings</string>
-    <string name="theme_name_app">Like my other apps</string>
+    <string name="theme_name_app">Default</string>
     <string name="setup_enable_title">Turn on the keyboard</string>
     <string name="setup_enable_text">Android will warn you that a keyboard can see everything you type. This one has no internet access. Only Android itself can include settings and learned words in the backup of your phone, and only encrypted when it goes to Google. You can turn this off in the settings.</string>
     <string name="setup_enable_button">Turn on</string>
@@ -105,6 +105,11 @@
     <string name="apps_text">Suggests the names of your installed apps while typing. For this, the keyboard reads which apps you can start. The names stay on the device and are deleted when you turn this off. If you type one yourself, it is learned like any other word.</string>
     <string name="page_typing">Autocorrect and suggestions</string>
     <string name="page_typing_sub">Also learned words and names from contacts</string>
+    <string name="clipboard_off_title">Remember what you copy?</string>
+    <string name="clipboard_off_text">You will then find here what you copied last. It stays on your device.</string>
+    <string name="clipboard_off_paste">Paste</string>
+    <string name="clipboard_off_start">Turn on</string>
+    <string name="clipboard_empty">Nothing copied yet</string>
     <string name="page_clipboard">Clipboard</string>
     <string name="page_clipboard_sub">Remember and suggest what you copied</string>
     <string name="page_colors">Colors and style</string>

@@ -61,6 +61,17 @@ class TwoWordsTest {
         assertEquals(listOf("heute", "morgen", "oft"), strip("wir grillen", *next, then = then, learned = false), "Lernen aus")
     }
 
+    @Test fun eine_Wendung_steht_in_der_Mitte_ausser_man_schreibt_sonst_etwas_anderes() {
+        // Platz 0 ist die Mitte der Leiste
+        assertEquals(listOf("Dank für", "Jahren", "Menschen"), strip("<S> Vielen", word("Jahren", 90, main), word("Menschen", 80, main)))
+        assertEquals(listOf("Leuten", "Jahren", "Dank für"), strip("<S> Vielen", word("Leuten"), word("Jahren", 90, main)))
+        // nach „Es“ und „Ich bin“ geht fast alles, da bleiben die einzelnen Wörter vorn
+        assertEquals(listOf("gibt", "ist", "tut mir"), strip("<S> Es", word("gibt", 90, main), word("ist", 80, main)))
+        assertEquals("gleich da", strip("<S> Ich bin", word("mir", 90, main), word("nicht", 80, main))[2])
+        assertEquals("mir leid", strip("<S> Es tut", word("mir", 90, main), word("weh", 80, main))[0])
+        assertEquals(listOf("Dank für", "Leuten"), strip("<S> Vielen", word("Leuten"), learned = false), "Lernen aus")
+    }
+
     @Test fun nur_was_ziemlich_sicher_ist() {
         assertEquals(listOf("heute"), strip("wir grillen", word("heute", 150), then = mapOf("heute" to listOf(word("Abend")))))
         assertEquals(listOf("heute"), strip("wir grillen", word("heute"), then = mapOf("heute" to listOf(word("Abend", 200)))))

@@ -3,13 +3,17 @@ package de.reiswienudel.tastatur
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.UiAutomation
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -24,6 +28,7 @@ import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.common.Constants
+import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.dictionary.AppsBinaryDictionary
 import helium314.keyboard.latin.dictionary.ContactsBinaryDictionary
 import helium314.keyboard.latin.dictionary.DictionaryFactory
@@ -47,6 +52,8 @@ import helium314.keyboard.latin.common.CoordinateUtils
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -214,6 +221,49 @@ class DeviceTest {
             found = Rect(at[0] + view.paddingLeft, at[1] + view.paddingTop, at[0] + view.width - view.paddingRight, at[1] + view.height - view.paddingBottom)
         }
         return found
+    }
+
+    /** Solange eine Taste gehalten wird, treten die anderen zurück, danach sieht alles aus wie vorher. */
+    @Test fun beim_Halten_tritt_der_Rest_zurueck() {
+        open("search")
+        SystemClock.sleep(300)
+        fun colors(what: Any): List<Int> = place(what).let { at ->
+            val screen = ui.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false)
+            (at.top + 8 until at.bottom - 8 step 3).map { screen.getPixel(at.centerX(), it) }
+        }
+        val before = colors("p")
+        val spot = place("a")
+        val down = SystemClock.uptimeMillis()
+        event(MotionEvent.ACTION_DOWN, spot.exactCenterX(), spot.exactCenterY(), down)
+        SystemClock.sleep(900)
+        val during = colors("p")
+        event(MotionEvent.ACTION_UP, spot.exactCenterX(), spot.exactCenterY(), down)
+        SystemClock.sleep(500)
+        assertNotEquals(before, during)
+        assertEquals(before, colors("p"))
+    }
+
+    /** Der Knopf für die Zwischenablage tat nichts oder fügte nur ein. Jetzt bietet er an, sich Kopiertes zu merken. */
+    @Test fun Zwischenablage_einschalten_wo_man_sie_braucht() {
+        fun view(id: Int): View? = KeyboardSwitcher.getInstance().mainKeyboardView?.rootView?.findViewById<View>(id)?.takeIf { it.isShown }
+        fun seen(id: Int) = waitFor("Ansicht") { var found: View? = null; tools.runOnMainSync { found = view(id) }; found }
+        fun press() = tools.runOnMainSync { ime().onEvent(Event.createSoftwareKeypressEvent(KeyCode.CLIPBOARD, 0, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)) }
+        context.prefs().edit(commit = true) { remove(Settings.PREF_ENABLE_CLIPBOARD_HISTORY) }
+        try {
+            open("text")
+            tools.runOnMainSync { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", "Rezept")) }
+            press()
+            seen(R.id.clipboard_off_paste).let { tools.runOnMainSync { it.performClick() } }
+            assertText("Rezept", "text")
+            press()
+            seen(R.id.clipboard_off_start).let { tools.runOnMainSync { it.performClick() } }
+            assertTrue(context.prefs().getBoolean(Settings.PREF_ENABLE_CLIPBOARD_HISTORY, false))
+            waitFor("Kopiertes in der Liste") { true.takeIf { keyboard()?.find("Rezept") != null } }
+            tools.runOnMainSync { assertNull(view(R.id.clipboard_off)) }
+        } finally {
+            context.prefs().edit(commit = true) { remove(Settings.PREF_ENABLE_CLIPBOARD_HISTORY) }
+            tools.runOnMainSync { ClipboardDao.getInstance(context)?.clear() }
+        }
     }
 
     /** Die Leiste bietet andere Wörter an, aber die App darf davon nichts erfahren. */
@@ -618,9 +668,11 @@ class DeviceTest {
         waitFor("Gelerntes, angeboten ${offered()}") { offered().firstOrNull { it.equals("heute Kuchen", true) } }
     }
 
+    private fun ime() = KeyboardSwitcher::class.java.getDeclaredField("mLatinIME").apply { isAccessible = true }.get(KeyboardSwitcher.getInstance()) as LatinIME
+
     private fun pick(words: String) {
         tools.runOnMainSync {
-            val ime = KeyboardSwitcher::class.java.getDeclaredField("mLatinIME").apply { isAccessible = true }.get(KeyboardSwitcher.getInstance()) as LatinIME
+            val ime = ime()
             val logic = LatinIME::class.java.getDeclaredField("mInputLogic").apply { isAccessible = true }.get(ime) as InputLogic
             ime.pickSuggestionManually(logic.mSuggestedWords.let { all -> (0 until all.size()).map { all.getInfo(it) } }.first { it.mWord == words })
         }
