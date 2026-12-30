@@ -29,6 +29,7 @@ import de.reiswienudel.tastatur.CorrectionStrength;
 import de.reiswienudel.tastatur.Replacement;
 import de.reiswienudel.tastatur.Replacements;
 import de.reiswienudel.tastatur.TouchSpots;
+import de.reiswienudel.tastatur.LearnedTypos;
 import de.reiswienudel.tastatur.TypingLog;
 import de.reiswienudel.tastatur.TypoWatcher;
 import de.reiswienudel.tastatur.Typos;
@@ -141,6 +142,7 @@ public final class InputLogic {
 
     private final TypoWatcher mTypoWatcher = new TypoWatcher((from, to, byKeyboard) -> {
         logChange(from, to, byKeyboard);
+        forgetFixedTypo(from, to);
         return Unit.INSTANCE;
     }, (from, to, byKeyboard) -> {
         learnTypo(from, to, byKeyboard);
@@ -1230,6 +1232,11 @@ public final class InputLogic {
                 commitCurrentAutoCorrection(settingsValues, separator, handler);
                 inputTransaction.setDidAutoCorrect();
             } else {
+                // Without autocorrection nobody waits for the suggestions, but LearnedTypos needs them to tell a typo from a new word.
+                if (!mWordComposer.isBatchMode() && handler.hasPendingUpdateSuggestions() && mayLearnTypos(settingsValues)) {
+                    handler.cancelUpdateSuggestionStrip();
+                    performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING);
+                }
                 commitTyped(settingsValues, StringUtils.newSingleCodePointString(codePoint));
             }
         }
@@ -1566,6 +1573,22 @@ public final class InputLogic {
             if (mRevertedTooStrong) CorrectionStrength.tooMuch(mLatinIME);
         }
         mRevertedWord = null;
+    }
+
+    /** What the user has just corrected was no word of theirs, so it must not stay in the learned words. */
+    private void forgetFixedTypo(final String from, final String to) {
+        if (!mayLearnTypos(Settings.getValues()) || mDictionaryFacilitator.isInMainDictionary(from) || !LearnedTypos.isFixed(mLatinIME, from, to)) return;
+        LearnedTypos.forget(from);
+        mDictionaryFacilitator.forgetLearnedWord(from);
+    }
+
+    /** Removes typos that were learned before {@link LearnedTypos} kept them out. Does nothing after the first time. */
+    public void tidyLearnedWords() {
+        if (!mayLearnTypos(Settings.getValues())) return;
+        LearnedTypos.tidy(mLatinIME, mDictionaryFacilitator, mSuggest, KeyboardSwitcher.getInstance().getKeyboard(), work -> {
+            mInputLogicHandler.postQuietly(work);
+            return Unit.INSTANCE;
+        });
     }
 
     /** Only does something in test versions. */
@@ -2555,7 +2578,9 @@ public final class InputLogic {
             startTimeMillis = SystemClock.elapsedRealtime();
         }
         // Add the word to the user history dictionary
-        performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext);
+        final boolean wasLeft = typedWord.equals(chosenWord) && commitType != LastComposedWord.COMMIT_TYPE_MANUAL_PICK && !mWordComposer.isBatchMode();
+        if (!wasLeft || LearnedTypos.mayLearn(mLatinIME, typedWord, mSuggestedWords, mDictionaryFacilitator.getMainLocale(), mDictionaryFacilitator::getMainFrequency))
+            performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext);
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;
             Log.d(TAG, "commitChosenWord() : " + runTimeMillis + " ms to run "

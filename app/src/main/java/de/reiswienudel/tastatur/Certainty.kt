@@ -4,6 +4,8 @@ package de.reiswienudel.tastatur
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
 import helium314.keyboard.latin.dictionary.Dictionary
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.exp
 
 /**
  * Better no correction than a wrong one: the typed word only changes if it is clear which word is meant. Everything else is just offered.
@@ -131,12 +133,58 @@ object Certainty {
         val first = suggestions.firstOrNull() ?: return false
         if (typed.length < MIN_CLEAR_LENGTH || !first.isAppropriateForAutoCorrection || first.isEmoji || !(first.isFromMain || first.mSourceDict?.mDictType == Dictionary.TYPE_USER_HISTORY)) return false
         val word = first.mWord.lowercase()
-        if (first.mScore < CLEAR_SCORE || ' ' in word || Typos.distance(typed.lowercase(), word) > (typed.length + 1) / 2) return false
+        if (first.mScore < CLEAR_SCORE || ' ' in word || distance(typed.lowercase(), word) > typed.length / 2f) return false
         val second = suggestions.firstOrNull {
             val other = it.mWord.lowercase()
             !it.isEmoji && other != word && other != typed.lowercase() && !other.startsWith(word) && !(word.startsWith(other) && word.length - other.length <= 2)
         } ?: return true
         return first.mScore - second.mScore >= CLEAR_LEAD
+    }
+
+    private val ROWS = listOf("qwertzuiopü", "asdfghjklöä", "yxcvbnm")
+    private fun place(letter: Char): Pair<Float, Int>? {
+        val row = ROWS.indexOfFirst { letter in it }
+        return if (row < 0) null else (ROWS[row].indexOf(letter).let { if (row == 2) 1.65f + it * 1.1f else it.toFloat() }) to row
+    }
+
+    /** Whether the two letters are right next to each other on a German keyboard. */
+    internal fun isNeighbor(a: Char, b: Char): Boolean {
+        val (x, row) = place(a) ?: return false
+        val (otherX, otherRow) = place(b) ?: return false
+        return a != b && abs(x - otherX) <= 1.2f && abs(row - otherRow) <= 1
+    }
+
+    /** Like [Typos.distance], but the key next to the right one is only half a mistake. */
+    internal fun distance(a: String, b: String): Float {
+        val d = Array(a.length + 1) { i -> FloatArray(b.length + 1) { j -> if (i == 0) j.toFloat() else if (j == 0) i.toFloat() else 0f } }
+        for (i in 1..a.length) for (j in 1..b.length) {
+            val wrong = if (a[i - 1] == b[j - 1]) 0f else if (isNeighbor(a[i - 1], b[j - 1])) 0.5f else 1f
+            d[i][j] = minOf(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + wrong)
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
+        }
+        return d[a.length][b.length]
+    }
+
+    /** How far the finger usually is from the middle of the key, as part of the key. */
+    private const val SPREAD = 0.3f
+    private const val MUCH_LIKELIER = 60
+
+    /**
+     * [typed] is a word, but so is another one with the key next to it, such as "sollen" and "wollen". The other one is meant if it fits much better to the word before,
+     * and the finger was not clearly on the typed key. [away] is the square of the distance of the finger from the middle of the key of a letter, for the letter at an index.
+     */
+    fun neighborWord(suggestions: List<SuggestedWordInfo>, typed: String, pairs: WordPairs, previous: String?, frequency: (String) -> Int, away: (Int, Char) -> Float?): SuggestedWordInfo? {
+        if (previous == "^" || !pairs.knows(previous) || typed.any { !it.isLowerCase() } || frequency(typed) < 0) return null
+        // upper and lower case together, this is not about them
+        fun share(word: String) = listOf(word.lowercase(), word.lowercase().replaceFirstChar { it.uppercaseChar() }).maxOf { pairs.share(it, previous, frequency(it)) }
+        val here = share(typed)
+        return suggestions.filter { it.isFromMain && it.mWord.length == typed.length }.mapNotNull { info ->
+            val other = info.mWord.lowercase()
+            val index = typed.indices.singleOrNull { typed[it] != other[it] } ?: return@mapNotNull null
+            val fromTyped = away(index, typed[index]) ?: return@mapNotNull null
+            val fromOther = away(index, other[index]) ?: return@mapNotNull null
+            info to share(other) / here * exp(-(fromOther - fromTyped) / (2 * SPREAD * SPREAD)).toDouble()
+        }.filter { it.second > MUCH_LIKELIER }.maxByOrNull { it.second }?.first
     }
 
     /** Whether another word fits almost as well as the first one. [suggestions] are without the typed word. */

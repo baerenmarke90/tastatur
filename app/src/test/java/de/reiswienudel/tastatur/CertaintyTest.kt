@@ -55,6 +55,7 @@ class CertaintyTest {
         assertFalse(clear("gw", "gern" to 210), "zu kurz")
         assertFalse(clear("gwsrern", "gestern" to -150), "passt alles nicht")
         assertFalse(clear("qpm", "Öl" to 210), "Buchstabensalat")
+        assertTrue(clear("hstrrm", "Garten" to 210), "überall nur eine Taste daneben")
         assertFalse(clear("tortillachips", "Tortilla Chips" to 210), "aus einem Wort werden nie zwei")
         assertFalse(clear("gwsrern", "Gestern" to 210, from = Dictionary.TYPE_CONTACTS), "ein Name aus den Kontakten")
     }

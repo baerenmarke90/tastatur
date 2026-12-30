@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.reiswienudel.tastatur
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.latin.NgramContext
 import helium314.keyboard.latin.NgramContext.WordInfo
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.settings.SpacingAndPunctuations
+import helium314.keyboard.latin.utils.NgramContextUtils
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +38,7 @@ class WordPairsTest {
         assertNull(pairs.upperCaseFor("essen", "gehen", frequency))
         assertNull(pairs.upperCaseFor("gut", "sehr", frequency))
         assertNull(pairs.upperCaseFor("sie", "dass", frequency))
-        assertNull(pairs.upperCaseFor("wetter", null, frequency), "nach einem Komma weiß man nichts")
+        assertNull(pairs.upperCaseFor("wetter", null, frequency), "nichts bekannt")
         assertNull(pairs.upperCaseFor("wetter", "^", frequency), "am Satzanfang schreibt die Tastatur sowieso groß")
         assertNull(pairs.upperCaseFor("Wetter", "das", frequency))
         assertNull(pairs.upperCaseFor("haus", "das", frequency), "kein kleines Wort, das übernimmt die Autokorrektur")
@@ -59,6 +63,36 @@ class WordPairsTest {
         assertEquals(listOf("Dank", "dann"), left("vielen", "dankk", "Dank" to 1700, "dann" to 600), "das ist üblich")
     }
 
+    @Test fun ein_Nachbarbuchstabe_macht_ein_anderes_Wort() {
+        val frequency = { word: String -> mapOf("sollen" to 190, "wollen" to 185, "Garten" to 150, "Karten" to 145)[word] ?: 160 }
+        fun meant(previous: String?, typed: String, other: String, fromTyped: Float, fromOther: Float): String? = Certainty.neighborWord(
+            listOf(SuggestedWordInfo(other, "", 400_000, SuggestedWordInfo.KIND_CORRECTION, Dictionary.PhonyDictionary(Dictionary.TYPE_MAIN), SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)),
+            typed, pairs, previous, frequency) { index, letter -> if (letter == typed[index]) fromTyped * fromTyped else fromOther * fromOther }?.mWord
+        assertEquals("bin", meant("ich", "bon", "bin", 0.5f, 0.5f), "an der Grenze")
+        assertNull(meant("ich", "bin", "bon", 0.5f, 0.5f), "das getippte passt besser")
+        assertNull(meant("wir", "sollen", "wollen", 0.5f, 0.5f), "beides ist üblich")
+        assertNull(meant("^", "bon", "bin", 0.5f, 0.5f), "am Satzanfang geht alles")
+        assertNull(meant(null, "bon", "bin", 0.5f, 0.5f))
+        assertNull(meant("ich", "bohne", "bin", 0.5f, 0.5f), "nicht nur ein Buchstabe")
+    }
+
+    @Test fun die_Entfernung_zaehlt_eine_Taste_daneben_halb() {
+        assertEquals(0.5f, Certainty.distance("hsrten", "gsrten"))
+        assertEquals(1f, Certainty.distance("parten", "garten"))
+        assertEquals(1f, Certainty.distance("graten", "garten"))
+        assertTrue(Certainty.isNeighbor('n', 'k') && Certainty.isNeighbor('e', 'r') && !Certainty.isNeighbor('q', 'p') && !Certainty.isNeighbor('a', 'a'))
+    }
+
+    @Test fun nach_einem_Komma_kommt_eher_dass_als_sass() {
+        val frequency = { word: String -> mapOf("saß" to 130, "dass" to 218, "das" to 240)[word] ?: -1 }
+        assertTrue(pairs.share("dass", ",", 218) > 1000 * pairs.share("saß", ",", 130))
+        val all = listOf("saß" to 1700, "dass" to 620, "das" to 420).mapTo(mutableListOf()) { (word, score) ->
+            SuggestedWordInfo(word, "", score * 1000, SuggestedWordInfo.KIND_CORRECTION, Dictionary.PhonyDictionary(Dictionary.TYPE_MAIN), SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+        }
+        Certainty.dropUnlikely(all, "sass", pairs, ",", frequency)
+        assertEquals("dass", all.first().mWord)
+    }
+
     @Test fun Verbformen_die_im_Woerterbuch_fehlen_bleiben() {
         val frequency = { word: String -> mapOf("turnen" to 90, "Ernte" to 100, "ernten" to 90, "malen" to 110, "male" to 80)[word] ?: -1 }
         listOf("turne", "Turne", "turn").forEach { assertTrue(Certainty.isVerbForm(it, Locale.GERMANY, frequency), it) }
@@ -70,6 +104,12 @@ class WordPairsTest {
         assertEquals("ich", WordPairs.previous(NgramContext(WordInfo("Ich"), WordInfo("weil"))))
         assertEquals("^", WordPairs.previous(NgramContext.BEGINNING_OF_SENTENCE))
         assertNull(WordPairs.previous(NgramContext.EMPTY_PREV_WORDS_INFO))
+        val punctuation = SpacingAndPunctuations(ApplicationProvider.getApplicationContext<Context>().resources, false)
+        fun before(text: String) = WordPairs.previous(NgramContextUtils.getNgramContextFromNthPreviousWord(text, punctuation, 1))
+        assertEquals(",", before("ich weiß, "))
+        assertEquals("weiß", before("ich weiß "))
+        assertEquals("^", before("Ich weiß. "))
+        assertNull(before("Ich sage: "), "nur ein Komma ist ein Komma")
     }
 
     @Test fun Unbekanntes_schadet_nicht() {

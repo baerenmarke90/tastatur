@@ -86,6 +86,7 @@ class WordPairs(input: InputStream) {
         private const val MAGIC = 0x52575031 // "RWP1"
         private const val FOLDER = "word_pairs"
         private const val START = "^"
+        private const val COMMA = ","
         private const val ALONE = 200_000.0
         private const val UNKNOWN = 10.0
         private const val MOST = 3.0
@@ -96,8 +97,9 @@ class WordPairs(input: InputStream) {
         /** In the dictionary each step of [frequency] is 15 % more. The most common words have 250 and make up about 3 % of all words. */
         private fun inDictionary(frequency: Int) = 0.03 * 10.0.pow(0.0607 * (frequency.coerceAtLeast(0) - 250))
 
-        /** The word before, in the way it is written in the file, or null if there is none. */
-        fun previous(context: NgramContext): String? = context.extractPrevWordsContextArray().lastOrNull()?.let { if (it == NgramContext.BEGINNING_OF_SENTENCE_TAG) START else it.lowercase() }
+        /** The word before, in the way it is written in the file, or null if there is none. A comma counts as one. */
+        fun previous(context: NgramContext): String? =
+            context.extractPrevWordsContextArray().lastOrNull()?.let { if (it == NgramContext.BEGINNING_OF_SENTENCE_TAG) START else it.lowercase() } ?: if (context.mIsAfterComma) COMMA else null
 
         private val loaded = ConcurrentHashMap<String, WordPairs>()
         private val loading = ConcurrentHashMap.newKeySet<String>()

@@ -142,6 +142,21 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // "das wetter": lower case is a word, too, but not here
         val upperCase = if (!mayCorrect || typo != null || isOwnWord || capsMode != CapsMode.OFF) null
             else pairs?.upperCaseFor(typedWordString, WordPairs.previous(ngramContext), mDictionaryFacilitator::getMainFrequency)
+        // Both are words, such as "bot" and "not", so the finger and the word before decide
+        val neighbor = if (!mayCorrect || typo != null || isOwnWord || upperCase != null || capsMode != CapsMode.OFF || pairs == null) null
+            else Certainty.neighborWord(suggestionsContainer, typedWordString, pairs, WordPairs.previous(ngramContext), mDictionaryFacilitator::getMainFrequency) { index, letter ->
+                val pointers = wordComposer.inputPointers
+                val key = keyboard.getKey(letter.code)
+                if (key == null || pointers.pointerSize != typedWordString.length || !Constants.isValidCoordinate(pointers.xCoordinates[index])) null else {
+                    val x = (pointers.xCoordinates[index] - key.x - key.width / 2f) / key.width
+                    val y = (pointers.yCoordinates[index] - key.y - key.height / 2f) / keyboard.mMostCommonKeyHeight
+                    x * x + y * y
+                }
+            }
+        if (neighbor != null) {
+            suggestionsContainer.remove(neighbor)
+            suggestionsContainer.add(0, neighbor)
+        }
         if (upperCase != null) {
             val found = suggestionsContainer.firstOrNull { it.mWord == upperCase }
             suggestionsContainer.removeAll { it.mWord == upperCase }
@@ -149,7 +164,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                 Dictionary.DICTIONARY_HARDCODED, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE))
         }
         val (allowsToBeAutoCorrected, wantsAutoCorrection) = if (isOwnWord) false to false
-            else if (upperCase != null) true to true
+            else if (upperCase != null || neighbor != null) true to true
             else if (typo != null && mayCorrect) (typo.to != null) to (typo.to != null) else shouldBeAutoCorrected(
             trailingSingleQuotesCount,
             capitalizedTypedWord,
@@ -168,7 +183,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             typedWordFirstOccurrenceWordInfo,
             isClear = typedWordFirstOccurrenceWordInfo == null && Certainty.isClear(suggestionsContainer, typedWordString)
         )
-        val hasAutoCorrection = wantsAutoCorrection && (typo != null || upperCase != null || !Certainty.isGuess(suggestionsContainer, typedWordString))
+        val hasAutoCorrection = wantsAutoCorrection && (typo != null || upperCase != null || neighbor != null || !Certainty.isGuess(suggestionsContainer, typedWordString))
         val typedWordInfo = SuggestedWordInfo(typedWordString, "", SuggestedWordInfo.MAX_SCORE,
             SuggestedWordInfo.KIND_TYPED, typedWordFirstOccurrenceWordInfo?.mSourceDict ?: Dictionary.DICTIONARY_USER_TYPED,
             SuggestedWordInfo.NOT_AN_INDEX , SuggestedWordInfo.NOT_A_CONFIDENCE)

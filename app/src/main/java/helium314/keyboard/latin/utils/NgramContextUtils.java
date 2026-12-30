@@ -2,6 +2,7 @@
  * Copyright (C) 2014 The Android Open Source Project
  * modified
  * SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
+ * Changed on 2026-12-30 for this app, see NOTICE.md.
  */
 
 package helium314.keyboard.latin.utils;
@@ -57,6 +58,7 @@ public final class NgramContextUtils {
         final WordInfo[] prevWordsInfo =
                 new WordInfo[DecoderSpecificConstants.MAX_PREV_WORD_COUNT_FOR_N_GRAM];
         Arrays.fill(prevWordsInfo, WordInfo.EMPTY_WORD_INFO);
+        boolean isAfterComma = false;
         for (int i = 0; i < prevWordsInfo.length; i++) {
             final int focusedWordIndex = w.length - n - i;
             // Referring to the word after the focused word.
@@ -94,10 +96,13 @@ public final class NgramContextUtils {
             // TODO: Return meaningful context for this case.
             if (spacingAndPunctuations.isWordSeparator(lastChar)
                     || spacingAndPunctuations.isWordConnector(lastChar)) {
+                isAfterComma = i == 0 && lastChar == ',';
                 break;
             }
             prevWordsInfo[i] = new WordInfo(focusedWord);
         }
-        return new NgramContext(prevWordsInfo);
+        final NgramContext context = new NgramContext(prevWordsInfo);
+        context.mIsAfterComma = isAfterComma;
+        return context;
     }
 }

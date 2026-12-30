@@ -37,12 +37,14 @@ object LearnedWords {
     suspend fun forget(context: Context, word: LearnedWord) = suspendCoroutine { next ->
         Typos.forgetTarget(context, word.word)
         TwoWords.forget(context, word.word)
+        LearnedTypos.forget(word.word)
         dictionary(context, word.locale).forgetWord(word.word) { next.resume(Unit) }
     }
 
     fun forgetAll(context: Context) {
         Typos.forgetTarget(context, null)
         TwoWords.forget(context, null)
+        LearnedTypos.forgetAll()
         locales(context).forEach { dictionary(context, it).clear() }
     }
 }

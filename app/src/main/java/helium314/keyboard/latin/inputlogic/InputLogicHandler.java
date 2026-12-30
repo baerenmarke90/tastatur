@@ -160,6 +160,11 @@ class InputLogicHandler implements Handler.Callback {
         updateBatchInput(batchPointers, sequenceNumber, true);
     }
 
+    /** On the same thread as the suggestions, but {@link #reset()} does not cancel it. */
+    void postQuietly(final Runnable work) {
+        new Handler(mNonUIThreadHandler.getLooper()).post(work);
+    }
+
     public void getSuggestedWords(final Runnable callback) {
         mNonUIThreadHandler.obtainMessage(MSG_GET_SUGGESTED_WORDS, callback).sendToTarget();
     }

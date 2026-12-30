@@ -598,6 +598,11 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
 
     override fun getMainFrequency(word: String) = dictionaryGroups.maxOf { it.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word) ?: Dictionary.NOT_A_PROBABILITY }
 
+    override fun forgetLearnedWord(word: String) = dictionaryGroups.forEach { group ->
+        val history = group.getSubDict(Dictionary.TYPE_USER_HISTORY) ?: return@forEach
+        setOf(word, word.decapitalize(group.locale)).forEach { history.forgetWord(it) {} }
+    }
+
     /** Learned words fade when they are not used, so after some months it takes a few more times again. */
     override fun isOwnWord(word: String) = word.length > 1 && dictionaryGroups.any { group ->
         val history = group.getSubDict(Dictionary.TYPE_USER_HISTORY) ?: return@any false

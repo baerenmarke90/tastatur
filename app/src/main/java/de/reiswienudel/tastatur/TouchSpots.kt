@@ -36,7 +36,7 @@ object TouchSpots {
     private const val ROW_SURE = 60
     /** Ein Ausreißer zieht den Durchschnitt nicht weiter weg als das. */
     private const val FARTHEST = 0.8f
-    private const val NEW_COUNTS = 0.03f
+    private const val NEW_COUNTS = 0.05f
 
     /** [x] und [y] als Teil der Breite und Höhe der Taste. */
     internal data class Spot(val x: Float, val y: Float, val count: Int)

@@ -71,12 +71,16 @@ public class Messen {
     /** Ein Wort mit denselben Buchstaben, das hier so gut wie nie steht, gegen eins, das hier ständig steht */
     static List<Info> abwegig(String typed, List<Info> l, String vor) { if (!FERN || paare == null || vor == null || l.isEmpty() || !paare.davor.containsKey(vor.toLowerCase()) || prob(typed) >= 0) return l; Info f = l.get(0); if (f.score < 850000 || f.word.equals(typed)) return l;
         double hier = paare.anteil(f.word, vor, prob(f.word)); for (Info i : l) if (i.score < 850000 && i.score >= 450000 && prob(i.word) >= 0 && paare.anteil(i.word, vor, prob(i.word)) > 1000 * hier) { List<Info> r = new ArrayList<>(l); r.removeIf(q -> q.score >= 850000 && paare.anteil(q.word, vor, prob(q.word)) <= hier); return r; } return l; }
-    /** wie Typos.distance */
-    static int abstand(String a, String b) { int[][] d = new int[a.length() + 1][b.length() + 1]; for (int i = 0; i <= a.length(); i++) for (int j = 0; j <= b.length(); j++) { if (i == 0 || j == 0) { d[i][j] = i + j; continue; }
-        d[i][j] = Math.min(Math.min(d[i - 1][j], d[i][j - 1]) + 1, d[i - 1][j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1)); if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[a.length()][b.length()]; }
+    static final boolean HALB = !"aus".equals(System.getProperty("halb"));
+    static double[] platz(char c) { String[] r = {"qwertzuiopü", "asdfghjklöä", "yxcvbnm"}; for (int i = 0; i < 3; i++) { int j = r[i].indexOf(c); if (j >= 0) return new double[]{i == 2 ? 1.65 + j * 1.1 : j, i}; } return null; }
+    /** liegt auf der Tastatur direkt daneben, wie Certainty.isNeighbor */
+    static boolean daneben(char a, char b) { double[] p = platz(a), q = platz(b); return p != null && q != null && Math.abs(p[0] - q[0]) <= 1.2 && Math.abs(p[1] - q[1]) <= 1; }
+    /** wie Typos.distance, nur zählt eine Taste daneben halb */
+    static double abstand(String a, String b) { double[][] d = new double[a.length() + 1][b.length() + 1]; for (int i = 0; i <= a.length(); i++) for (int j = 0; j <= b.length(); j++) { if (i == 0 || j == 0) { d[i][j] = i + j; continue; }
+        d[i][j] = Math.min(Math.min(d[i - 1][j], d[i][j - 1]) + 1, d[i - 1][j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : HALB && daneben(a.charAt(i - 1), b.charAt(j - 1)) ? 0.5 : 1)); if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[a.length()][b.length()]; }
     static final int VORSPRUNG = Integer.getInteger("vorsprung", 100), WERT = Integer.getInteger("wert", -100), LANG = Integer.getInteger("lang", 3);
     /** weit und breit kein zweites Wort, das ähnlich gut passt, und das getippte ist keins */
-    static boolean klar(String typed, Info first, List<Info> l) { if (VORSPRUNG == 0 || typed.length() < LANG || first.score < WERT * 1000 || prob(typed) >= 0 || first.word.contains(" ") || abstand(typed.toLowerCase(), first.word.toLowerCase()) > (typed.length() + 1) / 2) return false;
+    static boolean klar(String typed, Info first, List<Info> l) { if (VORSPRUNG == 0 || typed.length() < LANG || first.score < WERT * 1000 || prob(typed) >= 0 || first.word.contains(" ") || abstand(typed.toLowerCase(), first.word.toLowerCase()) > typed.length() / 2.0) return false;
         for (Info i : l) if (!i.word.equalsIgnoreCase(first.word) && !i.word.equalsIgnoreCase(typed)) { String a = i.word.toLowerCase(), b = first.word.toLowerCase(); if (a.startsWith(b) || b.startsWith(a) && b.length() - a.length() <= 2) continue; return first.score - i.score >= VORSPRUNG * 1000; } return true; }
     /** wie Suggest.shouldBeAutoCorrected, ohne Gelerntes */
     static String write(String typed, List<Info> l0, float c) {

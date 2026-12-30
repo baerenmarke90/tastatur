@@ -2,6 +2,7 @@
  * Copyright (C) 2014 The Android Open Source Project
  * modified
  * SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
+ * Changed on 2026-12-30 for this app, see NOTICE.md.
  */
 
 package helium314.keyboard.latin;
@@ -29,6 +30,9 @@ public class NgramContext {
             new NgramContext(WordInfo.BEGINNING_OF_SENTENCE_WORD_INFO);
 
     public static final String BEGINNING_OF_SENTENCE_TAG = "<S>";
+
+    /** There is a comma right before the word. It says nothing to the dictionaries, only to WordPairs, so it is no part of {@link #equals}. */
+    public boolean mIsAfterComma = false;
 
     public static final String CONTEXT_SEPARATOR = " ";
 

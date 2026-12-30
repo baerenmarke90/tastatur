@@ -1039,6 +1039,7 @@ public class LatinIME extends InputMethodService implements
                 currentSettingsValues.mGestureFloatingPreviewTextEnabled);
 
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
+        mInputLogic.tidyLearnedWords();
     }
 
     @Override

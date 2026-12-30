@@ -6,7 +6,7 @@ Aufruf: python3 -I paare.py deu_sentences.tsv.bz2 ausgabe.bin [zurückgehalten.t
 Mit der dritten Angabe kommt jeder fünfzigste Satz nicht in die Zählung, sondern dorthin, zum Messen.
 
 Aufbau, alles big-endian: "RWP1", Wörter insgesamt (int), Zahl der Wörter (int), je Wort Länge (byte) und UTF-8, sortiert; ihre Anzahl (je int);
-dasselbe für die Wörter davor, klein geschrieben, "^" ist der Satzanfang; Zahl der Paare (int), je Paar davor << 16 | Wort (int, sortiert), dann je Paar 12 * log2(Anzahl) (byte)
+dasselbe für die Wörter davor, klein geschrieben, "^" ist der Satzanfang, "," ein Komma; Zahl der Paare (int), je Paar davor << 16 | Wort (int, sortiert), dann je Paar 12 * log2(Anzahl) (byte)
 """
 import bz2, collections, math, re, struct, sys, zlib
 
@@ -21,8 +21,10 @@ for line in bz2.open(sys.argv[1], "rt", encoding="utf-8"):
     if language != "deu": continue
     if len(sys.argv) > 3 and zlib.crc32(number.encode()) % 50 == 0:
         held.append(text); continue
-    for part in re.split(r"[.!?:;,„“”\"()–—]+", text):
-        last = "^" if part and text.startswith(part) else None  # nach einem Komma ist das Wort davor ungewiss
+    end = 0
+    for match in re.finditer(r"[^.!?:;,„“”\"()–—]+", text):
+        part, gap, end = match[0], text[end:match.start()], match.end()
+        last = "^" if match.start() == 0 else "," if gap == "," else None  # nach einem Komma zählt nur das Komma, nach anderen Zeichen nichts
         for word in WORD.findall(part):
             word = word.replace("’", "'")
             if word in NAMES: last = None; continue

@@ -534,6 +534,38 @@ class DeviceTest {
         }
     }
 
+    /** Vorher Gelerntes wird einmal aufgeräumt, Namen bleiben. Und ein Vertipper, den man verbessert, bleibt auch nicht hängen. */
+    @Test fun Tippfehler_landen_nicht_in_den_gelernten_Woertern() {
+        fun learned() = runBlocking { LearnedWords.read(context) }.map { it.word }
+        val history = PersonalizationHelper.getUserHistoryDictionary(context.applicationContext, RichInputMethodManager.getInstance().currentSubtypeLocale)
+        Typos.forgetAll(context)
+        history.clear()
+        try {
+            open("send")
+            fun add(word: String, times: Int) = repeat(times) { history.updateEntriesForWord(NgramContext.EMPTY_PREV_WORDS_INFO, word, false, 1, (System.currentTimeMillis() / 1000).toInt()) }
+            val words = listOf("gsrten", "schmle", "quarzplumps", "Gartin")
+            context.prefs().edit(commit = true) { putInt("learned_words_tidied", 1) } // erst nachher
+            words.forEach { add(it, 5) }
+            history.onFinishInput() // die Liste sieht nur Sprachen, zu denen es schon eine Datei gibt
+            waitFor("gelernt") { true.takeIf { learned().containsAll(words) } }
+            context.prefs().edit(commit = true) { remove("learned_words_tidied") }
+            open("send")
+            waitFor("Aufgeräumtes") { learned().filter { it in words }.takeIf { it.toSet() == setOf("quarzplumps", "Gartin") } }
+            context.prefs().edit(commit = true) { putBoolean(Settings.PREF_AUTO_CORRECTION, false) } // damit er stehen bleibt
+            open("send")
+            listOf("gsrten ", "schmle ", "gsrten ").forEach { word -> // schnell getippt sind die Vorschläge noch unterwegs, darum mehrmals
+                word.forEach { tap("$it") }
+                SystemClock.sleep(300)
+            }
+            SystemClock.sleep(500)
+            assertTrue("${learned()}", learned().none { it == "gsrten" || it == "schmle" })
+        } finally {
+            context.prefs().edit(commit = true) { remove(Settings.PREF_AUTO_CORRECTION) }
+            history.clear()
+            Typos.forgetAll(context)
+        }
+    }
+
     /** Halten macht die Tastatur zum Touchpad. Danach steht kein Leerzeichen da, und am Rand des Textes springt nichts ins nächste Feld. */
     @Test fun Leertaste_halten_bewegt_den_Cursor() {
         open("send")
@@ -680,6 +712,9 @@ class DeviceTest {
         open("send")
         "wir essen gut ".forEach { tap("$it") }
         assertText("wir essen gut ", "send")
+        open("send")
+        "ich weiss, sass ".forEach { tap("$it") }
+        assertText("ich weiß, dass ", "send")
         open("send")
         "usw evtl ".forEach { tap("$it") }
         assertText("usw evtl ", "send")
