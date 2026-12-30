@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Changed on 2026-12-29 for this app, see NOTICE.md. -->
+<resources>
+    <string name="clipboard_provider_authority" translatable="false">de.reiswienudel.tastatur.debug.clipprovider</string>
+</resources>

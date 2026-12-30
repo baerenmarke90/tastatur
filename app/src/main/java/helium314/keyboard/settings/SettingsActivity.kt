@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Changed on 2026-12-29 for this app, see NOTICE.md.
+package helium314.keyboard.settings
+
+import android.content.Intent
+import android.content.SharedPreferences
+import android.net.Uri
+import android.os.Bundle
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
+import de.reiswienudel.tastatur.KeyboardStatus
+import de.reiswienudel.tastatur.PageMotion
+import de.reiswienudel.tastatur.SetupScreen
+import de.reiswienudel.tastatur.keyboardStatus
+import de.reiswienudel.tastatur.rememberKeyboardStatus
+import helium314.keyboard.compat.locale
+import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyboard.internal.KeyboardIconsSet
+import helium314.keyboard.latin.InputAttributes
+import helium314.keyboard.latin.R
+import helium314.keyboard.latin.common.FileUtils
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.BackButton
+import helium314.keyboard.latin.utils.ExecutorUtils
+import helium314.keyboard.latin.utils.Theme
+import helium314.keyboard.latin.utils.UncachedInputMethodManagerUtils
+import helium314.keyboard.latin.utils.cleanUnusedMainDicts
+import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.settings.dialogs.NewDictionaryDialog
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
+
+// todo: with compose, app startup is slower and UI needs some "warmup" time to be snappy
+//  maybe baseline profiles help?
+//  https://developer.android.com/codelabs/android-baseline-profiles-improve
+//  https://developer.android.com/codelabs/jetpack-compose-performance#2
+//  https://developer.android.com/topic/performance/baselineprofiles/overview
+// todo: consider viewModel, at least for LanguageScreen and ColorsScreen it might help making them less awkward and complicated
+open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
+    private val prefs by lazy { this.prefs() }
+    val prefChanged = MutableStateFlow(0) // simple counter, as the only relevant information is that something changed
+    fun prefChanged() = prefChanged.value++
+    private val dictUriFlow = MutableStateFlow<Uri?>(null)
+    private val cachedDictionaryFile by lazy { File(this.cacheDir.path + File.separator + "temp_dict") }
+    private var paused = true
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Settings.getValues() == null) {
+            val inputAttributes = InputAttributes(EditorInfo(), false, packageName)
+            Settings.getInstance().loadSettings(this, resources.configuration.locale(), inputAttributes)
+        }
+        ExecutorUtils.getBackgroundExecutor(ExecutorUtils.KEYBOARD).execute { cleanUnusedMainDicts(this) }
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        if (!UncachedInputMethodManagerUtils.isThisImeCurrent(this, imm))
+            KeyboardIconsSet.instance.loadIcons(this) // otherwise we may crash when displaying toolbar keys
+
+        settingsContainer = SettingsContainer(this)
+
+        val spellchecker = intent?.getBooleanExtra("spellchecker", false) ?: false
+
+        val cv = ComposeView(context = this)
+        setContentView(cv)
+        cv.setContent {
+            Theme {
+                Surface {
+                    val dictUri by dictUriFlow.collectAsState()
+                    var showSetup by rememberSaveable { mutableStateOf(keyboardStatus() != KeyboardStatus.READY) }
+                    if (spellchecker)
+                        Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
+                            Column(Modifier.padding(innerPadding)) {
+                                TopAppBar(
+                                    title = { Text(stringResource(R.string.android_spell_checker_settings)) },
+                                    windowInsets = WindowInsets(0),
+                                    navigationIcon = {
+                                        BackButton { this@SettingsActivity.finish() }
+                                    },
+                                )
+                                settingsContainer[Settings.PREF_BLOCK_POTENTIALLY_OFFENSIVE]!!.Preference()
+                                settingsContainer[Settings.PREF_SPELLCHECK_SUGGEST]!!.Preference()
+                            }
+                        }
+                    else {
+                        AnimatedContent(showSetup, transitionSpec = { PageMotion.open togetherWith PageMotion.leave }, label = "setup") { setup ->
+                            if (setup) SetupScreen(rememberKeyboardStatus(), onBack = null) { showSetup = false }
+                            else SettingsNavHost(onClickBack = { this@SettingsActivity.finish() })
+                        }
+                    }
+                    if (dictUri != null) {
+                        NewDictionaryDialog(
+                            onDismissRequest = { dictUriFlow.value = null },
+                            cachedFile = cachedDictionaryFile,
+                            mainLocale = null
+                        )
+                    }
+                }
+            }
+        }
+
+        if (intent?.action == Intent.ACTION_VIEW) {
+            intent?.data?.let {
+                cachedDictionaryFile.delete()
+                // the file comes from another app, reading it may fail
+                runCatching { FileUtils.copyContentUriToNewFile(it, this, cachedDictionaryFile) }.onSuccess { _ -> dictUriFlow.value = it }
+            }
+            intent = null
+        }
+
+        enableEdgeToEdge()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        prefs.registerOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onStop() {
+        prefs.unregisterOnSharedPreferenceChangeListener(this)
+        super.onStop()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        setForceTheme(null, null)
+        paused = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        paused = false
+    }
+
+    fun setForceTheme(theme: String?, night: Boolean?) {
+        if (paused) return
+        if (forceTheme == theme && forceNight == night)
+            return
+        forceTheme = theme
+        forceNight = night
+        KeyboardSwitcher.getInstance().setThemeNeedsReload()
+    }
+
+    companion object {
+        // public write so compose previews can show the screens
+        // having it in a companion object is not ideal as it will stay in memory even after settings are closed
+        // but it's small enough to not care
+        lateinit var settingsContainer: SettingsContainer
+
+        var forceNight: Boolean? = null
+        var forceTheme: String? = null
+    }
+
+    override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {
+        prefChanged()
+    }
+}
+
+// duplicate of SettingsActivity so we can launch it when the app icon is disabled in Android 9 and older
+class SettingsActivity2 : SettingsActivity()

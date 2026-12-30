@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android nimmt nur die eine Datei mit, die AndroidBackup.kt dafür schreibt, und zu Google nur verschlüsselt. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="android_backup.zip" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="android_backup.zip" />
+    </device-transfer>
+</data-extraction-rules>

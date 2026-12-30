@@ -1,0 +1,421 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Changed on 2026-12-29 for this app, see NOTICE.md. -->
+<!--
+    Copyright (C) 2008 The Android Open Source Project
+    modified
+    SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
+--><resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
+    <string name="vibrate_on_keypress">Vibrieren</string>
+    <string name="sound_on_keypress">Ton</string>
+    <string name="popup_on_keypress">Gedrückte Taste vergrößert zeigen</string>
+    <string name="enable_split_keyboard">Geteilte Tastatur</string>
+    <string name="language_switch_key_switch_input_method">Andere Tastatur-App</string>
+    <string name="show_language_switch_key">Taste für die Sprache</string>
+    <string name="abbreviation_unit_milliseconds">"%s ms"</string>
+    <string name="settings_system_default">Systemstandard</string>
+    <string name="use_personalized_dicts">Aus deinem Schreiben lernen</string>
+    <string name="use_double_space_period">Zweimal Leertaste macht einen Punkt</string>
+    <string name="use_double_space_period_summary">Aus zwei Leerzeichen wird Punkt und Leerzeichen</string>
+    <string name="auto_cap">Satzanfang groß schreiben</string>
+    <string name="auto_cap_summary">Das erste Wort jedes Satzes beginnt von selbst groß</string>
+    <string name="edit_personal_dictionary">Eigene Wörter</string>
+    <string name="main_dictionary">Hauptwörterbuch</string>
+    <string name="prefs_show_suggestions">Wörter vorschlagen</string>
+    <string name="prefs_show_suggestions_summary">Über den Tasten, während du tippst</string>
+    <string name="prefs_block_potentially_offensive_title">Schimpfwörter nicht vorschlagen</string>
+    <string name="prefs_block_potentially_offensive_summary">Tippen kannst du sie trotzdem</string>
+    <string name="autocorrect">"Autokorrektur"</string>
+    <string name="auto_correction_summary">Verbessert Tippfehler, sobald du Leertaste oder Satzzeichen drückst</string>
+    <string name="auto_correction_threshold_mode_off">"Aus"</string>
+    <string name="auto_correction_threshold_mode_modest">Vorsichtig</string>
+    <string name="auto_correction_threshold_mode_aggressive">Stark</string>
+    <string name="auto_correction_threshold_mode_very_aggressive">Sehr stark</string>
+    <string name="bigram_prediction">Nächstes Wort vorschlagen</string>
+    <string name="bigram_prediction_summary">Schon bevor du den ersten Buchstaben tippst</string>
+    <string name="gesture_input">Wörter wischen</string>
+    <string name="gesture_input_summary">Zieh den Finger ohne Absetzen über die Buchstaben. Geht nicht, solange die Tastatur geteilt ist.</string>
+    <string name="gesture_preview_trail">Spur des Fingers zeigen</string>
+    <string name="gesture_floating_preview_text">Schwebender Echtzeit-Vorschlag</string>
+    <string name="gesture_space_aware">"Phrasengeste"</string>
+    <string name="gesture_space_aware_summary">"Leerzeichen durch Bewegung über die Leertaste einfügen"</string>
+    <string name="subtype_en_GB">"Englisch (UK)"</string>
+    <string name="subtype_en_US">"Englisch (USA)"</string>
+    <string name="subtype_es_US">"Spanisch (USA)"</string>
+    <string name="subtype_hi_Latn">Hinglisch</string>
+    <string name="subtype_sr_Latn">"Serbisch (Lateinisch)"</string>
+    <string name="subtype_generic_traditional">%s (traditionell)</string>
+    <string name="subtype_generic_compact">%s (kompakt)</string>
+    <string name="subtype_no_language">"Keine Sprache"</string>
+    <string name="subtype_emoji">"Emoji"</string>
+    <string name="add">"Hinzufügen"</string>
+    <string name="remove">"Entfernen"</string>
+    <string name="save">"Speichern"</string>
+    <string name="subtype_locale">"Sprache"</string>
+    <string name="keyboard_layout_set">"Layout"</string>
+    <string name="prefs_keypress_vibration_duration_settings">Wie lange vibrieren</string>
+    <string name="prefs_keypress_sound_volume_settings">Lautstärke</string>
+    <string name="prefs_key_longpress_timeout_settings">Wie lange gedrückt halten</string>
+    <string name="prefs_enable_emoji_alt_physical_key">Alt-Taste öffnet die Emojis</string>
+    <string name="prefs_enable_emoji_alt_physical_key_summary">Gilt nur für angeschlossene Tastaturen</string>
+    <string name="button_default">"Standard"</string>
+    <string name="show_setup_wizard_icon">"App-Symbol anzeigen"</string>
+    <string name="show_setup_wizard_icon_summary">"App-Symbol in der Übersicht anzeigen"</string>
+    <string name="dictionary_category_title">"Erweiterte Wörterbücher"</string>
+    <string name="settings">"Einstellungen"</string>
+    <string name="delete">"Löschen"</string>
+    <string name="version_text">Version %s</string>
+    <string name="user_dict_settings_add_shortcut_option_name">"Tastaturkürzel:"</string>
+    <string name="user_dict_settings_add_locale_option_name">"Sprache:"</string>
+    <string name="user_dict_settings_add_word_hint">"Wort eingeben"</string>
+    <string name="user_dict_settings_add_shortcut_hint">"Optionales Tastaturkürzel"</string>
+    <string name="user_dict_settings_edit_dialog_title">"Wort bearbeiten"</string>
+    <string name="user_dict_settings_all_languages">"Für alle Sprachen"</string>
+    <string name="user_dict_settings_more_languages">"Weitere Sprachen…"</string>
+    <string name="select_input_method">Tastatur wählen</string>
+    <string name="settings_category_correction">Korrigieren</string>
+    <string name="settings_category_suggestions">Vorschlagen</string>
+    <string name="settings_no_limit">Keine Begrenzung</string>
+    <string name="abbreviation_unit_minutes">%s min</string>
+    <string name="show_emoji_key">Emoji-Taste</string>
+    <string name="settings_category_additional_keys">Zusätzliche Tasten</string>
+    <string name="enable_clipboard_history">Kopiertes merken</string>
+    <string name="delete_swipe_summary">Markiert Text und löscht ihn beim Loslassen</string>
+    <string name="clipboard_history_retention_time">Wie lange gemerkt wird</string>
+    <string name="delete_swipe">Löschtaste: nach links</string>
+    <string name="prefs_force_incognito_mode_summary">Die Tastatur merkt sich keine neuen Wörter</string>
+    <string name="more_keys_strip_description">Mehr Tasten</string>
+    <string name="number_row_summary">Eigene Reihe über den Buchstaben</string>
+    <string name="number_row">Zahlenreihe</string>
+    <string name="show_hints">Kleine Zeichen auf den Tasten zeigen</string>
+    <string name="incognito">Nie etwas lernen</string>
+    <string name="enable_clipboard_history_summary">Über die Zwischenablage-Taste findest du auch ältere Einträge. Ist es aus, fügt sie nur das zuletzt Kopierte ein.</string>
+    <string name="autospace_after_punctuation_summary">Das Leerzeichen kommt, sobald du das nächste Wort beginnst</string>
+    <string name="autospace_after_punctuation">Nach Satzzeichen</string>
+    <string name="show_hints_summary">Sie verraten, was beim Gedrückthalten kommt</string>
+    <string name="prefs_long_press_keyboard_to_change_lang">Leertaste halten wechselt die Tastatur</string>
+    <string name="prefs_long_press_keyboard_to_change_lang_summary">Sonst bewegst du mit gehaltener Leertaste den Cursor. Andere Tastaturen findest du im Tastatur-Menü der Leiste.</string>
+    <string name="prefs_keyboard_height_scale">Höhe der Tastatur</string>
+    <string name="day_night_mode_summary">Die Farben wechseln mit der Einstellung von Android</string>
+    <string name="key_borders">Tasten mit Fläche</string>
+    <string name="day_night_mode">Dunkel, wenn Android dunkel ist</string>
+    <string name="subtype_akkhor_bn_BD">%s (Bengali)</string>
+    <string name="auto_correction_confidence">Wie stark korrigiert wird</string>
+    <string name="undo">Rückgängig</string>
+    <string name="redo">"Wiederholen"</string>
+    <string name="use_personalized_dicts_summary">Wörter und Tippfehler. Ausgeschaltet macht es Pause: Nichts kommt dazu, nichts Gelerntes wird benutzt. Löschen kannst du es auf den Seiten darunter.</string>
+    <string name="label_go_key">"Los"</string>
+    <string name="label_next_key">"Weiter"</string>
+    <string name="label_previous_key">"Zurück"</string>
+    <string name="label_done_key">"Fertig"</string>
+    <string name="label_send_key">"Senden"</string>
+    <string name="label_search_key">"Suchen"</string>
+    <string name="label_pause_key">"Pause"</string>
+    <string name="label_wait_key">"Warten"</string>
+    <string name="prefs_always_show_suggestions">Immer vorschlagen</string>
+    <string name="internal_dictionary_summary">Internes Hauptwörterbuch</string>
+    <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Dunkel</string>
+    <string name="main_colors">Nur Hauptfarben anzeigen</string>
+    <string name="up" tools:keep="@string/up">Hoch</string>
+    <string name="voice" tools:keep="@string/voice">Spracheingabe</string>
+    <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamische Farben</string>
+    <string name="show_popup_hints">Punkte auf Tasten mit Zusatzmenü</string>
+    <string name="select_color_key_background">Tastenhintergrund</string>
+    <string name="restore_error">Fehler beim Wiederherstellen der Sicherung: %s</string>
+    <string name="theme_colors">Farben</string>
+    <string name="select_color_functional_key_background">Funktionstastenhintergrund</string>
+    <string name="subtype_generic_sebeolsik_390">%s (Sebeolsik 390)</string>
+    <string name="add_to_personal_dictionary_summary">Kommt in das Wörterbuch von Android, das auch andere Tastaturen lesen können</string>
+    <string name="user_dict_word_already_present">Dieses Wort ist bereits im Benutzer-Wörterbuch %s vorhanden. Bitte gib ein anderes Wort ein.</string>
+    <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Abgerundet</string>
+    <string name="button_backup">Sicherung</string>
+    <string name="theme_name_black" tools:keep="@string/theme_name_black">Schwarz</string>
+    <string name="subtype_generic_sebeolsik_final">%s (Sebeolsik Final)</string>
+    <string name="theme_name_chocolate" tools:keep="@string/theme_name_chocolate">Schokolade</string>
+    <string name="remove_dictionary_message">Soll das vom Benutzer hinzugefügte Wörterbuch „%s“ wirklich entfernt werden?</string>
+    <string name="theme_name_cloudy" tools:keep="@string/theme_name_cloudy">Wolkig</string>
+    <string name="day_or_night_day">Tag</string>
+    <string name="dictionary_file_wrong_script">Fehler: Skript ist nicht kompatibel mit dieser Tastatur</string>
+    <string name="popup_keys_language_priority" tools:keep="@string/popup_keys_language_priority">Sprache (Priorität)</string>
+    <string name="add_to_personal_dictionary">Gelerntes auch zu „Eigene Wörter“</string>
+    <string name="customize_background_image">Hintergrundbild</string>
+    <string name="edit_layout">Tippen, um das Rohlayout zu bearbeiten</string>
+    <string name="theme_name_pink" tools:keep="@string/theme_name_pink">Pink</string>
+    <string name="language_and_layouts_title">Sprachen</string>
+    <string name="file_read_error">Datei kann nicht gelesen werden</string>
+    <string name="dictionary_file_error">Fehler: Ausgewählte Datei ist keine gültige Wörterbuchdatei</string>
+    <string name="theme_navbar">Unteren Bildschirmrand mitfärben</string>
+    <string name="theme_name_forest" tools:keep="@string/theme_name_forest">Wald</string>
+    <string name="right" tools:keep="@string/right">Rechts</string>
+    <string name="dictionary_load_error">Fehler beim Laden der Wörterbuchdatei</string>
+    <string name="localized_number_row_summary">Zum Beispiel arabische Schriftzeichen statt 1, 2, 3</string>
+    <string name="checksum_mismatch_message">Unbekannte Bibliotheksdatei. Bist du sicher, dass du sie von einer vertrauenswürdigen Quelle erhalten hast und sie für „%s“ ist?</string>
+    <string name="theme_name_blue_gray" tools:keep="@string/theme_name_blue_gray">Blau-Grau</string>
+    <string name="select_color_spacebar_text">Leertastenbeschriftung</string>
+    <string name="theme_name_light" tools:keep="@string/theme_name_light">Hell</string>
+    <string name="user_dict_add_word_button">Wort hinzufügen</string>
+    <string name="select_color_suggestion">Textfarbe Wortvorschlag</string>
+    <string name="show_popup_keys_normal">In den Tastatursprachen definierte Varianten anzeigen</string>
+    <string name="show_popup_keys_more">Gemeinsame Varianten hinzufügen</string>
+    <string name="theme_name_user" tools:keep="@string/theme_name_user">Benutzerdefiniert</string>
+    <string name="replace_dictionary">Wörterbuch ersetzen</string>
+    <string name="select_color_background">Tastaturhintergrund</string>
+    <string name="clipboard" tools:keep="@string/clipboard">Zwischenablage</string>
+    <string name="theme_name_indigo" tools:keep="@string/theme_name_indigo">Indigo</string>
+    <string name="select_color_accent">Akzent</string>
+    <string name="popup_keys_number" tools:keep="@string/popup_keys_number">Zahlenzeile</string>
+    <string name="button_restore">Wiederherstellen</string>
+    <string name="popup_order">Reihenfolge der Zeichen beim Halten</string>
+    <string name="hint_source">Welches kleine Zeichen auf der Taste steht</string>
+    <string name="layout_symbols_shifted">Mehr Symbole</string>
+    <string name="url_detection_summary">Eine Adresse gilt als ein Wort und wird nicht korrigiert</string>
+    <string name="button_select_language">Sprache auswählen</string>
+    <string name="select_color_key">Tastenbeschriftung</string>
+    <string name="select_color_spacebar_background">Leertastenhintergrund</string>
+    <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Dunkler</string>
+    <string name="day_or_night_image">Bild für den Tag- oder Nachtmodus festlegen?</string>
+    <string name="auto_user_color">Farbe automatisch wählen</string>
+    <string name="down" tools:keep="@string/down">Runter</string>
+    <string name="toolbar_keys">Knöpfe auswählen</string>
+    <string name="theme_name_ocean" tools:keep="@string/theme_name_ocean">Ozean</string>
+    <string name="backup_error">Sicherungsfehler: %s</string>
+    <string name="show_popup_hints_summary">Zum Beispiel auf der Eingabetaste</string>
+    <string name="theme_name_sand" tools:keep="@string/theme_name_sand">Sand</string>
+    <string name="backup_restore_title">Sichern und Wiederherstellen</string>
+    <string name="full_left" tools:keep="@string/full_left">Ganz links</string>
+    <string name="theme_style">Form der Tasten</string>
+    <string name="select_word" tools:keep="@string/select_word">Wort auswählen</string>
+    <string name="theme_colors_night">Farben, wenn es dunkel ist</string>
+    <string name="left" tools:keep="@string/left">Links</string>
+    <string name="all_colors">Alle Farben zeigen</string>
+    <string name="delete_layout">Benutzerdefiniertes Layout %s wirklich löschen?</string>
+    <string name="dictionary_settings_category">Wörterbücher</string>
+    <string name="button_title_add_custom_layout">Benutzerdefiniertes Layout hinzufügen</string>
+    <string name="select_color_key_hint">Tasten-Hinweistext</string>
+    <string name="popup_keys_symbols" tools:keep="@string/popup_keys_symbols">Symbole</string>
+    <string name="add_new_dictionary_title">Wörterbuch aus Datei hinzufügen</string>
+    <string name="theme_name_brown" tools:keep="@string/theme_name_brown">Braun</string>
+    <string name="replace_dictionary_message">Soll das vom Benutzer hinzugefügte Wörterbuch „%1$s“ wirklich ersetzt werden? \n \nAktuelles Wörterbuch: \n%2$s \n \nNeues Wörterbuch: \n%3$s</string>
+    <string name="url_detection_title">Webadressen erkennen</string>
+    <string name="theme_name_violette" tools:keep="@string/theme_name_violette">Violett</string>
+    <string name="full_right" tools:keep="@string/full_right">Ganz rechts</string>
+    <string name="localized_number_row">Ziffern der gewählten Sprache</string>
+    <string name="show_popup_keys_all">Alle verfügbaren Varianten hinzufügen</string>
+    <string name="more_autocorrect">Überall korrigieren</string>
+    <string name="split_spacer_scale">Lücke in der Mitte</string>
+    <string name="user_dict_settings_add_weight_value">Gewichtung:</string>
+    <string name="prefs_always_show_suggestions_summary">Auch wenn eine App das nicht möchte. Manche Apps kommen damit nicht zurecht. Für Passwörter gilt es nie.</string>
+    <string name="switch_language">Sprache wechseln</string>
+    <string name="clear_clipboard" tools:keep="@string/clear_clipboard">Zwischenablage löschen</string>
+    <string name="day_or_night_night">Nacht</string>
+    <string name="prefs_narrow_key_gaps">Enge Tastenlücken</string>
+    <string name="no_dictionary_dont_show_again_button">Nicht noch einmal zeigen</string>
+    <string name="button_load_custom">Datei laden</string>
+    <string name="dialog_close">Schließen</string>
+    <string name="prefs_bottom_padding_scale">Abstand nach unten</string>
+    <string name="select_color_gesture">Gesteneingabe</string>
+    <string name="text_tap_languages">Sprache antippen, um Einstellungen zu öffnen</string>
+    <string name="show_popup_keys_title">Mehr Buchstaben mit Akzenten</string>
+    <string name="one_handed" tools:keep="@string/one_handed">Einhandmodus</string>
+    <string name="layout_error">Layoutfehler: %s</string>
+    <string name="secondary_locale">Mehrsprachiges Tippen</string>
+    <string name="backup_restore_message">Die Datei enthält deine Einstellungen, Belegungen und Textersetzungen, die gelernten und gesperrten Wörter, deine Tippfehler und alles aus dem Verlauf der Zwischenablage. Sie ist nicht verschlüsselt: Wer sie hat, kann alles lesen. Deine „Eigenen Wörter“ sind nicht dabei.\n\nBeim Wiederherstellen wird ersetzt, was diese Tastatur auf dem Gerät gespeichert hat.</string>
+    <string name="popup_keys_layout" tools:keep="@string/popup_keys_layout">Layout</string>
+    <string name="more_autocorrect_summary">Auch in Feldern, für die die App keine Autokorrektur vorsieht</string>
+    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo-Weiß</string>
+    <string name="language_switch_key_switch_both">Beides</string>
+    <string name="layout_symbols" tools:keep="@string/layout_symbols">Symbole</string>
+    <string name="layout_symbols_arabic" tools:keep="@string/layout_symbols_arabic">Symbole (arabisch)</string>
+    <string name="layout_phone" tools:keep="@string/layout_phone">Telefon</string>
+    <string name="layout_phone_symbols" tools:keep="@string/layout_phone_symbols">Telefonsymbole</string>
+    <string name="layout_number" tools:keep="@string/layout_number">Zahlen</string>
+    <string name="layout_numpad" tools:keep="@string/layout_numpad">Ziffernblock</string>
+    <string name="layout_numpad_landscape" tools:keep="@string/layout_numpad_landscape">Ziffernblock (Querformat)</string>
+    <string name="subtype_xdq">Kaitakisch</string>
+    <string name="show_vertical_space_swipe">Leertaste: nach oben oder unten</string>
+    <string name="action_none">Nichts</string>
+    <string name="space_swipe_move_cursor_entry">Cursor bewegen</string>
+    <string name="show_horizontal_space_swipe">Leertaste: nach links oder rechts</string>
+    <string name="prefs_long_press_symbol_for_numpad">Zeichentaste halten öffnet den Ziffernblock</string>
+    <string name="var_toolbar_direction">Bei Sprachen von rechts nach links umdrehen</string>
+    <string name="var_toolbar_direction_summary">Zum Beispiel bei Arabisch</string>
+    <string name="subtype_generic_student">%s (Student)</string>
+    <string name="subtype_probhat_bn_BD">%s (Probhat)</string>
+    <string name="center_suggestion_text_to_enter_summary">In der Mitte steht dann immer das, was beim Weiterschreiben eingesetzt wird</string>
+    <string name="close_history" tools:keep="@string/close_history">Zwischenablage-Verlauf schließen</string>
+    <string name="center_suggestion_text_to_enter">Leertaste nimmt den mittleren Vorschlag</string>
+    <string name="clipboard_toolbar_keys">Knöpfe in der Zwischenablage</string>
+    <string name="subtype_generic_extended">%s (erweitert)</string>
+    <string name="pinned_toolbar_keys">Knöpfe, die immer zu sehen sind</string>
+    <string name="quick_pin_toolbar_keys_summary">Andere Aktionen beim Halten entfallen dann</string>
+    <string name="toast_msg_clipboard_copy">Inhalt kopiert</string>
+    <string name="auto_show_toolbar">Knöpfe von selbst zeigen</string>
+    <string name="auto_show_toolbar_summary">Wenn du ein leeres Feld öffnest oder Text markierst</string>
+    <string name="auto_hide_toolbar">Knöpfe von selbst ausblenden</string>
+    <string name="auto_hide_toolbar_summary">Sobald es Vorschläge gibt</string>
+    <string name="language_switch_key_behavior">Was die Sprachtaste wechselt</string>
+    <string name="quick_pin_toolbar_keys">Knopf halten heftet ihn an</string>
+    <string name="emoji" tools:keep="@string/emoji">Emoji</string>
+    <string name="subtype_mns">Mansi</string>
+    <string name="more_colors">Mehr Farben anzeigen</string>
+    <string name="all_colors_warning">Diese Einstellung legt alle intern verwendeten Farben offen. Die Liste der Farben kann sich jederzeit ändern. Der Standard ist von den normalen Farben abgeleitet und die Namen werden nicht übersetzt.</string>
+    <string name="layout_functional_keys" tools:keep="@string/layout_functional_keys">Funktionstasten</string>
+    <string name="layout_functional_keys_symbols" tools:keep="@string/layout_functional_keys_symbols">Funktionstasten (Symbole)</string>
+    <string name="layout_functional_keys_symbols_shifted" tools:keep="@string/layout_functional_keys_symbols_shifted">Funktionstasten (Mehr Symbole)</string>
+    <string name="gesture_fast_typing_cooldown">­Abkühlzeit für schnelles Tippen</string>
+    <string name="gesture_fast_typing_cooldown_instant">Immer direkt starten</string>
+    <string name="customize_currencies">Währungszeichen</string>
+    <string name="customize_currencies_detail">Das erste ist die Taste selbst, bis zu sechs weitere kommen beim Gedrückthalten. Trenn sie mit Leerzeichen.</string>
+    <string name="load">Laden</string>
+    <string name="button_save_file">In Datei speichern</string>
+    <string name="copy_to_clipboard">In Zwischenablage kopieren</string>
+    <string name="page_end" tools:keep="@string/page_end">Seitenende</string>
+    <string name="word_left" tools:keep="@string/word_left">Linkes Wort</string>
+    <string name="word_right" tools:keep="@string/word_right">Rechtes Wort</string>
+    <string name="page_up" tools:keep="@string/page_up">Seite hoch</string>
+    <string name="page_down" tools:keep="@string/page_down">Seite runter</string>
+    <string name="page_start" tools:keep="@string/page_start">Seitenanfang</string>
+    <string name="suggest_clipboard_content_summary">Was du gerade kopiert hast, steht kurz über den Tasten</string>
+    <string name="suggest_clipboard_content">Kopiertes vorschlagen</string>
+    <string name="after_symbol_and_space">Nach einem Zeichen und der Leertaste</string>
+    <string name="after_clip">Nach dem Einfügen aus der Zwischenablage</string>
+    <string name="after_emoji">Nach einem Emoji</string>
+    <string name="switch_keyboard_after">Zurück zu den Buchstaben</string>
+    <string name="space_swipe_toggle_numpad_entry">Ziffernblock umschalten</string>
+    <string name="show_popup_keys_main">Sehr häufige Varianten hinzufügen (Standard)</string>
+    <string name="remove_redundant_popups">Doppelte Zeichen weglassen</string>
+    <string name="remove_redundant_popups_summary">Zeichen, die schon eine eigene Taste haben</string>
+    <string name="gesture_floating_preview_static">Wort schon beim Wischen zeigen</string>
+    <string name="gesture_floating_preview_static_summary">Über dem Finger</string>
+    <string name="gesture_floating_preview_dynamic_summary">Die Vorschau während einer Geste mitbewegen</string>
+    <string name="gesture_trail_fadeout_duration">Anzeigedauer der Gestenspur</string>
+    <string name="prefs_space_bar_text">Eigener Text auf der Leertaste</string>
+    <string name="layout_number_row" tools:keep="@string/layout_number_row">Zahlenzeile</string>
+    <string name="layout_emoji_bottom_row" tools:keep="@string/layout_emoji_bottom_row">Untere Emoji-Zeile</string>
+    <string name="layout_clip_bottom_row" tools:keep="@string/layout_clip_bottom_row">Zwischenablage untere Zeile</string>
+    <string name="icon_style">Art der Symbole</string>
+    <string name="label_enter_key" tools:keep="@string/label_enter_key">Eingabe</string>
+    <string name="label_tab_key" tools:keep="@string/label_tab_key">Tabulator</string>
+    <string name="label_shift_key" tools:keep="@string/label_shift_key">Umschalttaste</string>
+    <string name="label_shift_key_shifted" tools:keep="@string/label_shift_key_shifted">Umschalttaste (umgeschaltet)</string>
+    <string name="label_shift_key_locked" tools:keep="@string/label_shift_key_locked">Feststellen</string>
+    <string name="label_space_key_for_number_layout" tools:keep="@string/label_space_key_for_number_layout">Leertaste (Zahlenlayout)</string>
+    <string name="label_stop_onehanded_mode_key" tools:keep="@string/label_stop_onehanded_mode_key">Einhandmodus beenden</string>
+    <string name="label_switch_onehanded_key" tools:keep="@string/label_switch_onehanded_key">Einhandmodus-Seite wechseln</string>
+    <string name="label_shortcut_key_disabled" tools:keep="@string/label_shortcut_key_disabled">Spracheingabe deaktiviert</string>
+    <string name="label_toolbar_key" tools:keep="@string/label_toolbar_key">Leiste zeigen oder verstecken</string>
+    <string name="label_resize_onehanded_key" tools:keep="@string/label_resize_onehanded_key">Einhandmodus-Größe anpassen</string>
+    <string name="customize_toolbar_key_codes">Tastencodes der Knöpfe ändern</string>
+    <string name="label_zwj_key" tools:keep="@string/label_zwj_key">Breitenloser Verbinder</string>
+    <string name="label_zwnj_key" tools:keep="@string/label_zwnj_key">Bindehemmer</string>
+    <string name="key_code">Tastencode</string>
+    <string name="long_press_code">Langes-Drücken-Code</string>
+    <string name="customize_icons">Einzelne Symbole tauschen</string>
+    <string name="label_delete_key" tools:keep="@string/label_delete_key">Entfernen</string>
+    <string name="label_bin" tools:keep="@string/label_bin">Papierkorb</string>
+    <string name="customize_icons_reset_message">Wirklich alle benutzerdefinierten Symbole zurücksetzen?</string>
+    <string name="vibrate_in_dnd_mode">Auch bei „Nicht stören“</string>
+    <string name="prefs_key_emoji_max_sdk">Bis zu welcher Android-Version Emojis zeigen</string>
+    <string name="auto_correct_shortcuts">Abkürzungen ausschreiben</string>
+    <string name="auto_correct_shortcuts_summary">Gilt für Abkürzungen aus „Eigene Wörter“</string>
+    <string name="custom_font">Eigene Schrift aus einer Datei</string>
+    <string name="summary_customize_background_image_landscape">Wenn nicht gesetzt, wird das Hochformat-Bild genutzt</string>
+    <string name="customize_background_image_landscape">Hintergrundbild im Querformat</string>
+    <string name="customize_toolbar_key_code_reset_message">Wirklich alle benutzerdefinierten Tastencodes zurücksetzen?</string>
+    <string name="number_row_hints">Kleine Zeichen auf der Zahlenreihe</string>
+    <string name="split" tools:keep="@string/split">Getrennte Tastatur</string>
+    <string name="shape" tools:keep="@string/shape">Tastatur-Menü</string>
+    <string name="prefs_font_scale">Größe der Buchstaben</string>
+    <string name="prefs_emoji_font_scale">Größe der Emojis</string>
+    <string name="prefs_language_swipe_distance">Wie weit wischen für die nächste Sprache</string>
+    <string name="locales_with_dict">Sprachen mit Wörterbüchern</string>
+    <string name="subtype_dru">Dargwa (Urakhi)</string>
+    <string name="settings_screen_secondary_layouts">Weitere Tastenseiten</string>
+    <string name="layout_functional_keys_tablet" tools:keep="@string/layout_functional_keys_tablet">Funktionstasten (großer Bildschirm)</string>
+    <string name="prefs_side_padding_scale">Abstand zu den Seiten</string>
+    <string name="subtype_generic_phonetic">%s (phonetisch)</string>
+    <string name="layout_in_use">Warnung: Das Layout wird derzeit verwendet</string>
+    <string name="delete_confirmation">%s wirklich löschen?</string>
+    <string name="name_invalid">Ungültiger Name</string>
+    <string name="custom_subtype">Benutzerdefinierter Subtyp</string>
+    <string name="subtype_baishakhi_bn_IN">%s (Baisakhi)</string>
+    <string name="show_tld_popup_keys">„.de“ und „.com“ auf der Punkttaste</string>
+    <string name="show_tld_popup_keys_summary">Beim Gedrückthalten in Feldern für Webadressen und E-Mail</string>
+    <string name="prefs_always_show_suggestions_except_web_text">Außer auf Webseiten</string>
+    <string name="layout_number_row_basic" tools:keep="@string/layout_number_row_basic">Zahlenreihe (Basis)</string>
+    <string name="prefs_always_show_suggestions_except_web_text_summary">Dort gibt es damit am häufigsten Ärger</string>
+    <string name="after_numpad_and_space">Nach dem Ziffernblock und der Leertaste</string>
+    <string name="shift_removes_autospace_summary">Drück sie, bevor du weiterschreibst</string>
+    <string name="autospace_after_gesture_typing">Nach gewischten Wörtern</string>
+    <string name="shift_removes_autospace">Umschalttaste verhindert das Leerzeichen</string>
+    <string name="autospace_before_gesture_typing">Vor gewischten Wörtern</string>
+    <string name="timestamp_format_title">Datum und Uhrzeit: Schreibweise</string>
+    <string name="subtype_dag">Dagbani</string>
+    <string name="subtype_st">Sesotho</string>
+    <string name="backspace_reverts_autocorrect">Mit der Zurücktaste zurücknehmen</string>
+    <string name="autospace_after_suggestion">Nach einem gewählten Vorschlag</string>
+    <string name="prefs_emoji_key_fit">Platz für Emojis passt sich der Größe an</string>
+    <string name="backup_restored">Backup wiederhergestellt</string>
+    <string name="prefs_emoji_skin_tone">Hautton der Emojis</string>
+    <string name="prefs_emoji_skin_tone_neutral">Neutral</string>
+    <string name="toolbar_mode_expandable">Vorschläge und Knöpfe</string>
+    <string name="toolbar_mode_toolbar_keys">Nur Knöpfe</string>
+    <string name="popup_order_and_hint_source">Popup-Tasten-Reihenfolge und Vorschlagsquelle</string>
+    <string name="toolbar_mode_hidden">Versteckt</string>
+    <string name="toolbar_hiding_global">Auch bei Emojis und Zwischenablage weglassen</string>
+    <string name="subtype_with_layout_generic">%1$s (%2$s)</string>
+    <string name="landscape">Querformat</string>
+    <string name="toolbar_mode_suggestion_strip">Nur Vorschläge</string>
+    <string name="toolbar_mode">Was in der Leiste steht</string>
+    <string name="show_emoji_descriptions">Emoji halten zeigt seinen Namen</string>
+    <string name="suggest_emojis">Emojis vorschlagen</string>
+    <string name="suggest_emojis_summary">Zu einem Wort wie „Kaffee“ steht das passende Emoji in den Vorschlägen</string>
+    <string name="space_swipe_hide_keyboard_entry">Tastatur verstecken</string>
+    <string name="suggest_punctuation">Satzzeichen vorschlagen</string>
+    <string name="suggest_punctuation_summary">Wenn es gerade keine Wörter vorzuschlagen gibt</string>
+    <string name="inline_emoji_search">Inline-Emoji-Suche</string>
+    <string name="inline_emoji_search_summary">Emojis werden nur vorgeschlagen, wenn ein Wort direkt auf einen Doppelpunkt folgt</string>
+    <string name="save_subtype_per_app">Sprache für jede App merken</string>
+    <string name="layout_emoji_bottom_row_with_action" tools:keep="@string/layout_emoji_bottom_row_with_action">Untere Emoji-Zeile mit Aktionstaste</string>
+    <string name="layout_clip_bottom_row_with_action" tools:keep="@string/layout_clip_bottom_row_with_action">Untere Zwischenablage-Zeile mit Aktiontaste</string>
+    <string name="custom_emoji_font">Eigene Emoji-Schrift aus einer Datei</string>
+    <string name="number_row_in_symbols">Zahlenreihe auf der Zeichenseite</string>
+    <string name="clipboard_history_pinned_first">Angeheftete oben zeigen</string>
+    <string name="subtype_mhr">Ostmari</string>
+    <string name="subtype_khipro_bn">%s (Khipro)</string>
+    <string name="layout_functional_keys_khipro" tools:keep="@string/layout_functional_keys">Funktionale Tasten (Khipro)</string>
+    <string name="toolbar_swipe_down_to_hide">Nach unten wischen schließt die Tastatur</string>
+    <string name="toolbar_swipe_down_to_hide_summary">Auf der Leiste</string>
+    <string name="ask_later">Frag mich später</string>
+    <string name="search_field_placeholder">Suche</string>
+    <string name="folded">Eingeklappt</string>
+    <string name="emoji_search_title">Suche nach Emojis</string>
+    <string name="auto_correct_capitalized_suggestions">Umschalttaste mitten im Wort schreibt es groß</string>
+    <string name="auto_correct_capitalized_suggestions_description">Drück sie beim Tippen, und die Leertaste übernimmt das Wort groß geschrieben</string>
+    <string name="custom_punctuation_suggestions">Welche Satzzeichen</string>
+    <string name="clipboard_history_files">Auch Bilder und Dateien merken</string>
+    <string name="clipboard_history_max_file_size">Höchstens so viel Platz für Dateien</string>
+    <string name="item_description">Beschreibung: %s</string>
+    <string name="item_type">Typ: %s</string>
+    <string name="abbreviation_unit_mb">%s MB</string>
+    <string name="timestamp_description">Du kannst die Zeitstempel-Taste über ein benutzerdefiniertes Layout mit der Taste \'timestamp\' oder den Keycode -10043 hinzufügen</string>
+    <string name="floating" tools:keep="@string/floating">Schwebende Tastatur</string>
+    <string name="prefs_key_gap_scale">Abstand zwischen den Tasten</string>
+    <string name="prefs_bottom_row_scale">Höhe der untersten Reihe</string>
+    <string name="prefs_hint_font_scale">Größe der kleinen Zeichen auf den Tasten</string>
+    <string name="subtype_tok">Toki Pona</string>
+    <string name="subtype_generic_4row">%s (4-zeilig)</string>
+    <string name="layout_dpad" tools:keep="@string/layout_dpad">Steuerkreuz</string>
+    <string name="space_swipe_toggle_dpad_entry">Steuerkreuz umschalten</string>
+    <string name="space_swipe_touchpad_mode_entry">Touchpad-Modus</string>
+    <string name="touchpad_sensitivity">Cursor bewegen: Tempo</string>
+    <string name="touchpad_edge_scroll">Cursor bewegen: am Rand weiterlaufen</string>
+    <string name="touchpad_edge_scroll_description">Der Cursor läuft weiter, wenn der Finger den Rand der Tastatur erreicht</string>
+    <string name="toolbar_only_with_hw_keyboard">Mit angeschlossener Tastatur nur die Leiste zeigen</string>
+    <string name="toolbar_only_with_hw_keyboard_summary">Dafür muss in Android die Bildschirmtastatur zusätzlich eingeschaltet sein</string>
+    <string name="spell_check_suggestions">Rot unterstrichene Wörter verbessern</string>
+    <string name="spell_check_suggestions_summary">Zeigt Vorschläge, wenn du so ein Wort antippst. Dafür muss diese App in Android als Rechtschreibprüfung gewählt sein.</string>
+    <string name="show_dpad_key">Taste für Pfeile</string>
+    <string name="recent_emojis_cleared">Zuletzt verwendete Emojis gelöscht</string>
+    <string name="prefs_enable_hardware_keyboard">Diese App auch dort verwenden</string>
+    <string name="accent_shifted_icon">Umschalttaste in Farbe, wenn sie an ist</string>
+</resources>

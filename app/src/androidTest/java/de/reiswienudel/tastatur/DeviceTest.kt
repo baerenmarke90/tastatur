@@ -1,0 +1,819 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package de.reiswienudel.tastatur
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.UiAutomation
+import android.content.Intent
+import android.graphics.Rect
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inputmethod.EditorInfo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import helium314.keyboard.keyboard.Key
+import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyboard.PopupKeysKeyboardView
+import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.R
+import helium314.keyboard.latin.RichInputMethodManager
+import helium314.keyboard.latin.common.Constants
+import helium314.keyboard.latin.dictionary.AppsBinaryDictionary
+import helium314.keyboard.latin.dictionary.ContactsBinaryDictionary
+import helium314.keyboard.latin.dictionary.DictionaryFactory
+import helium314.keyboard.latin.inputlogic.InputLogic
+import helium314.keyboard.latin.personalization.PersonalizationHelper
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.FoldableUtils
+import kotlinx.coroutines.runBlocking
+import androidx.core.content.edit
+import helium314.keyboard.latin.InputAttributes
+import helium314.keyboard.latin.NgramContext
+import helium314.keyboard.latin.SuggestedWords
+import helium314.keyboard.latin.WordComposer
+import helium314.keyboard.latin.common.StringUtils
+import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
+import helium314.keyboard.latin.utils.prefs
+import java.util.Locale
+import helium314.keyboard.event.Event
+import helium314.keyboard.latin.common.CoordinateUtils
+import java.io.File
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.system.measureTimeMillis
+
+/** Schreibt am Gerät wirklich mit der Tastatur: tippt mit dem Finger auf die Tasten. Der Test läuft im Prozess der App und kennt darum ihre Plätze. */
+@RunWith(AndroidJUnit4::class)
+class DeviceTest {
+    private val tools = InstrumentationRegistry.getInstrumentation()
+    private val ui: UiAutomation = tools.uiAutomation
+    private val context = tools.targetContext
+    private val ime = "${context.packageName}/de.reiswienudel.tastatur.KeyboardService"
+    private var before = ""
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command)).use { it.readBytes().decodeToString().trim() }
+
+    @Before fun choose() {
+        ui.serviceInfo = ui.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        before = shell("settings get secure default_input_method")
+        shell("ime enable $ime")
+        shell("ime set $ime")
+    }
+
+    @After fun restore() {
+        context.prefs().edit(commit = true) { remove(Settings.PREF_AUTO_CAP) }
+        ui.setRotation(UiAutomation.ROTATION_FREEZE_0)
+        ui.setRotation(UiAutomation.ROTATION_UNFREEZE)
+        if (before.isNotEmpty() && before != "null") shell("ime set $before")
+        shell("ime disable $ime")
+    }
+
+    /** Große Anfangsbuchstaben von selbst stören die meisten Tests nur, darum sind sie außer im Textfeld aus. */
+    private fun open(field: String, activity: Class<*> = FieldsActivity::class.java, upperCase: Boolean = field == "text") {
+        context.prefs().edit(commit = true) { putBoolean(Settings.PREF_AUTO_CAP, upperCase) }
+        context.startActivity(Intent(context, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("feld", field))
+        val node = waitFor("Feld $field") { field(field) }
+        SystemClock.sleep(500)
+        val spot = Rect().also { node.refresh(); node.getBoundsInScreen(it) }
+        fun touchField() = waitFor("Fenster für die Berührung") {
+            // Während ein Fenster aufgeht, gibt es kurz keines, das eine Berührung annimmt. Dann abbrechen und noch einmal.
+            val down = SystemClock.uptimeMillis()
+            val taken = send(MotionEvent.ACTION_DOWN, spot.left + 60f, spot.exactCenterY(), down)
+            send(if (taken) MotionEvent.ACTION_UP else MotionEvent.ACTION_CANCEL, spot.left + 60f, spot.exactCenterY(), down)
+            true.takeIf { taken }
+        }
+        touchField()
+        // Direkt nach dem Wechsel der Tastatur geht die erste Berührung manchmal noch an die alte
+        val again = SystemClock.uptimeMillis() + 4000
+        while (keyboard() == null && SystemClock.uptimeMillis() < again) SystemClock.sleep(100)
+        if (keyboard() == null) touchField()
+        waitFor("Tastatur") { keyboard() }
+        SystemClock.sleep(600)
+    }
+
+    private fun <T : Any> waitFor(what: String, find: () -> T?): T {
+        val end = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < end) {
+            find()?.let { return it }
+            SystemClock.sleep(100)
+        }
+        error("$what nicht gefunden")
+    }
+
+    private fun keyboard() = ui.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.root
+    private fun field(name: String) = ui.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.firstNotNullOfOrNull { it.root?.find(name) }
+    private fun text(name: String) = field(name)?.also { it.refresh() }?.let { if (it.isShowingHintText) "" else it.text?.toString().orEmpty() }.orEmpty()
+
+    private fun AccessibilityNodeInfo.find(label: String): AccessibilityNodeInfo? {
+        if (contentDescription?.toString() == label || className == "android.widget.TextView" && contentDescription == null && text?.toString() == label) return this
+        for (i in 0 until childCount) getChild(i)?.find(label)?.let { return it }
+        return null
+    }
+
+    /** Platz der Taste mit dieser Aufschrift oder diesem Code auf dem Bildschirm. */
+    private fun placeOrNull(what: Any): Rect? {
+        var found: Rect? = null
+        tools.runOnMainSync {
+            val view = KeyboardSwitcher.getInstance().mainKeyboardView ?: return@runOnMainSync
+            if (!view.isShown) return@runOnMainSync
+            val key = view.keyboard?.sortedKeys?.firstOrNull { if (what is Int) it.code == what else it.label == what || it.code == (what as String).codePointAt(0) && what.length == 1 } ?: return@runOnMainSync
+            val at = IntArray(2).also(view::getLocationOnScreen)
+            found = Rect(at[0] + key.x, at[1] + key.y, at[0] + key.x + key.width, at[1] + key.y + key.height)
+        }
+        return found
+    }
+
+    private fun place(what: Any): Rect = waitFor("Taste $what") { placeOrNull(what) }
+
+    private fun event(action: Int, x: Float, y: Float, down: Long) = assertTrue(send(action, x, y, down))
+
+    private fun send(action: Int, x: Float, y: Float, down: Long): Boolean {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        return ui.injectInputEvent(event, true).also { event.recycle() }
+    }
+
+    private fun touch(x: Float, y: Float, hold: Long = 0) {
+        val down = SystemClock.uptimeMillis()
+        event(MotionEvent.ACTION_DOWN, x, y, down)
+        if (hold > 0) SystemClock.sleep(hold)
+        event(MotionEvent.ACTION_UP, x, y, down)
+    }
+
+    private fun tap(what: Any, hold: Long = 0) = place(what).let { touch(it.exactCenterX(), it.exactCenterY(), hold) }
+
+    private fun assertText(expected: String, name: String) {
+        val end = SystemClock.uptimeMillis() + 3000
+        while (text(name) != expected && SystemClock.uptimeMillis() < end) SystemClock.sleep(50)
+        assertEquals(expected, text(name))
+    }
+
+    private val language get() = RichInputMethodManager.getInstance().currentSubtypeLocale.language
+
+    @Test fun gross_klein_Umlaute_und_scharfes_S() {
+        open("text")
+        "Gr".forEach { tap("$it") }
+        tap("ü")
+        tap("s", 600)
+        "e ".forEach { tap("$it") }
+        tap(KeyCode.SHIFT)
+        tap("Ö")
+        tap("l")
+        assertText("Grüße Öl", "text")
+    }
+
+    /** Geht die Tastatur in einem leeren Feld auf, ist der erste Buchstabe groß, auch wenn das Feld nicht darum bittet. */
+    @Test fun im_leeren_Suchfeld_ist_der_erste_Buchstabe_gross() {
+        open("search", upperCase = true)
+        tap("W")
+        "o ist".forEach { tap("$it") }
+        assertText("Wo ist", "search")
+        repeat(6) { tap(KeyCode.DELETE) }
+        assertText("", "search")
+        tap("D")
+        assertText("D", "search")
+        open("visible", upperCase = true)
+        tap("w")
+        assertText("w", "visible")
+    }
+
+    /** Die Blase mit dem kleinen Zeichen sitzt mittig über der Taste und ist mindestens so breit wie sie. */
+    @Test fun die_Blase_beim_Halten_sitzt_ueber_der_Taste() {
+        open("text")
+        listOf("M", "Y", "K").forEach { letter ->
+            val key = place(letter)
+            val down = SystemClock.uptimeMillis()
+            event(MotionEvent.ACTION_DOWN, key.exactCenterX(), key.exactCenterY(), down)
+            val panel = waitFor("Blase über $letter") { panel() }
+            event(MotionEvent.ACTION_UP, key.exactCenterX(), key.exactCenterY(), down)
+            assertTrue("$letter: Blase $panel, Taste $key", kotlin.math.abs(panel.exactCenterX() - key.exactCenterX()) <= 2 && panel.width() >= key.width() - 2 && panel.bottom <= key.top + 2 && panel.bottom >= key.top - key.height() / 4)
+            tap(KeyCode.DELETE)
+            SystemClock.sleep(300)
+        }
+    }
+
+    /** Der sichtbare Teil der Blase auf dem Bildschirm, ohne ihren Schatten. */
+    private fun panel(): Rect? {
+        var found: Rect? = null
+        tools.runOnMainSync {
+            val view = KeyboardSwitcher.getInstance().mainKeyboardView?.rootView?.findViewById<PopupKeysKeyboardView>(R.id.popup_keys_keyboard_view)?.takeIf { it.isShown && it.width > 0 } ?: return@runOnMainSync
+            val at = IntArray(2).also(view::getLocationOnScreen)
+            found = Rect(at[0] + view.paddingLeft, at[1] + view.paddingTop, at[0] + view.width - view.paddingRight, at[1] + view.height - view.paddingBottom)
+        }
+        return found
+    }
+
+    /** Die Leiste bietet andere Wörter an, aber die App darf davon nichts erfahren. */
+    @Test fun das_Feld_bekommt_nur_das_gewaehlte_Wort() {
+        open("text")
+        SystemClock.sleep(1500) // das Wörterbuch lädt beim ersten Mal
+        FieldsActivity.committed.clear()
+        FieldsActivity.extras.clear()
+        "Das ist fslsch".forEach { tap("$it") }
+        val offered = waitFor("Vorschläge") { offered().filter { it != "fslsch" }.takeIf { it.isNotEmpty() } }
+        tap(" ")
+        SystemClock.sleep(500)
+        assertTrue("${FieldsActivity.committed}", FieldsActivity.committed.any { it == "ist" })
+        assertEquals("angeboten waren $offered", emptyList<String>(), FieldsActivity.extras.toList())
+        tap(KeyCode.DELETE) // auch nicht beim Zurücknehmen
+        SystemClock.sleep(300)
+        assertEquals(emptyList<String>(), FieldsActivity.extras.toList())
+        tools.sendStatus(0, android.os.Bundle().apply { putString("angeboten", "$offered, bekommen: ${text("text")}") })
+    }
+
+    private fun offered(): List<String> {
+        val ime = KeyboardSwitcher::class.java.getDeclaredField("mLatinIME").apply { isAccessible = true }.get(KeyboardSwitcher.getInstance()) as LatinIME
+        val logic = LatinIME::class.java.getDeclaredField("mInputLogic").apply { isAccessible = true }.get(ime) as InputLogic
+        return logic.mSuggestedWords.let { words -> (0 until words.size()).map { words.getWord(it) } }
+    }
+
+    @Test fun Smileys_und_eigene_Kuerzel() {
+        val before = Replacements.all(tools.targetContext)
+        try {
+            Replacements.save(tools.targetContext, listOf(Replacement("mfg", "Mit freundlichen Grüßen"), Replacement(":)", "🙂")))
+            open("search")
+            "mf".forEach { tap("$it") }
+            assertText("mf", "search")
+            tap("g")
+            assertText("Mit freundlichen Grüßen", "search")
+            tap(KeyCode.DELETE)
+            assertText("mfg", "search")
+            tap(" ")
+            tap(KeyCode.SYMBOL_ALPHA)
+            tap(":")
+            tap(")")
+            assertText("mfg 🙂", "search")
+            tap(KeyCode.DELETE)
+            assertText("mfg :)", "search")
+        } finally {
+            Replacements.save(tools.targetContext, before)
+        }
+    }
+
+    /** Halten und loslassen schreibt das kleine Zeichen auf der Taste. Kurz tippen löst es nie aus. */
+    @Test fun Gedrueckt_halten() {
+        assertEquals("de", language)
+        open("search")
+        listOf("a", "s", "e", "o").forEach {
+            tap(it, 600)
+            SystemClock.sleep(200)
+        }
+        assertText("@ß39", "search")
+        listOf("a", "s", "e", "o").forEach { tap(it, 90) }
+        assertText("@ß39aseo", "search")
+    }
+
+    @Test fun jede_Tastaturform_laesst_sich_waehlen_und_schreibt() {
+        open("send")
+        val before = KeyboardShape.current()
+        var expected = ""
+        try {
+            KeyboardShape.entries.forEach { shape ->
+                tools.runOnMainSync { KeyboardSwitcher.getInstance().setKeyboardShape(shape) }
+                SystemClock.sleep(900)
+                assertEquals(shape, KeyboardShape.current())
+                listOf("q", "p", "m").forEach { tap(it) }
+                expected += "qpm"
+                assertText(expected, "send")
+            }
+        } finally {
+            tools.runOnMainSync { KeyboardSwitcher.getInstance().setKeyboardShape(before) }
+        }
+    }
+
+    /** Mitten im Wort zu- und wieder aufklappen. Das Gelenk bewegt tools/falten.sh von außen, darum läuft der Test nur damit. */
+    @Test fun Falten_mitten_im_Wort() {
+        assumeTrue(FoldableUtils.isFoldable && InstrumentationRegistry.getArguments().getString("falten") != null)
+        fold(false)
+        open("text")
+        assertTrue("aufgeklappt geteilt", Settings.getValues().mIsSplitKeyboardEnabled)
+        "Hal".forEach { tap("$it") }
+        fold(true)
+        assertTrue("zugeklappt ganz", !Settings.getValues().mIsSplitKeyboardEnabled)
+        "lo".forEach { tap("$it") }
+        assertText("Hallo", "text")
+        fold(false)
+        assertTrue("wieder geteilt", Settings.getValues().mIsSplitKeyboardEnabled)
+        tap(KeyCode.DELETE)
+        assertText("Hall", "text")
+    }
+
+    private fun fold(closed: Boolean) {
+        shell("settings put global tastatur_falten ${if (closed) "zu" else "auf"}")
+        waitFor("zugeklappt: $closed") { true.takeIf { FoldableUtils.isFolded == closed } }
+        SystemClock.sleep(2500)
+    }
+
+    @Test fun schnelles_Tippen_verliert_nichts() {
+        open("send")
+        val word = "xqjxkvzpxwqj" // kein Wort, damit die Autokorrektur nichts ändert
+        val spots = word.associateWith { place("$it") }
+        val start = SystemClock.uptimeMillis()
+        repeat(5) { word.forEach { c -> spots.getValue(c).let { touch(it.exactCenterX(), it.exactCenterY()) } } }
+        val each = (SystemClock.uptimeMillis() - start) / (5.0 * word.length)
+        assertText(word.repeat(5), "send")
+        tools.sendStatus(0, android.os.Bundle().apply { putString("tempo", "$each ms je Zeichen") })
+    }
+
+    /** Sucht in allen Dateien der App, vor und nach der ersten Entsperrung, nicht nur in der Anzeige. */
+    @Test fun Tippfehler_aus_Passwortfeldern_landen_in_keiner_Datei() {
+        fun files() = listOf(File("/data/user/0/${context.packageName}"), File("/data/user_de/0/${context.packageName}"))
+            .flatMap { it.walk().filter { file -> file.isFile && !file.path.contains("cache") && "qpwm" in file.readBytes().toString(Charsets.ISO_8859_1) } }.map { it.name }.distinct()
+        fun correct(name: String) {
+            open(name)
+            repeat(2) {
+                "qpwm".forEach { tap("$it") }
+                tap(Constants.CODE_SPACE)
+                repeat(5) { tap(KeyCode.DELETE) }
+                "qpm".forEach { tap("$it") }
+                tap(Constants.CODE_SPACE)
+            }
+            SystemClock.sleep(1000) // Einstellungen schreibt Android etwas später
+        }
+        Typos.forgetAll(context)
+        try {
+            listOf("password", "visible").forEach {
+                correct(it)
+                assertEquals(it, emptyList<String>(), files())
+            }
+            correct("send")
+            assertTrue("Gegenprobe: hier muss die Suche etwas finden", files().isNotEmpty())
+        } finally {
+            Typos.forgetAll(context)
+        }
+    }
+
+    /** Zieht den Finger von Taste zu Taste, in den Ecken etwas langsamer, wie ein Mensch. */
+    private fun glide(word: String) {
+        val spots = word.map { place("$it") }.map { it.exactCenterX() to it.exactCenterY() }
+        val down = SystemClock.uptimeMillis()
+        event(MotionEvent.ACTION_DOWN, spots[0].first, spots[0].second, down)
+        spots.zipWithNext().forEach { (from, to) ->
+            for (i in 1..12) {
+                val t = i / 12f
+                val eased = t * t * (3 - 2 * t)
+                SystemClock.sleep(6)
+                event(MotionEvent.ACTION_MOVE, from.first + (to.first - from.first) * eased, from.second + (to.second - from.second) * eased, down)
+            }
+        }
+        event(MotionEvent.ACTION_UP, spots.last().first, spots.last().second, down)
+    }
+
+    @Test fun ueber_die_Buchstaben_wischen() {
+        open("send")
+        SystemClock.sleep(4000) // Netz und Wörter laden
+        val words = listOf("morgen", "heute", "vielleicht", "schreiben", "danke", "wieder", "arbeit", "nicht")
+        val written = words.map { word ->
+            val before = text("send")
+            glide(word)
+            val end = SystemClock.uptimeMillis() + 3000
+            while (text("send") == before && SystemClock.uptimeMillis() < end) SystemClock.sleep(50)
+            SystemClock.sleep(400)
+            text("send").removePrefix(before)
+        }
+        val right = words.zip(written).count { (word, got) -> got.trim().equals(word, true) }
+        tools.sendStatus(0, android.os.Bundle().apply { putString("gewischt", "$right von ${words.size} richtig: $written") })
+        assertTrue("$right von ${words.size} richtig: $written", right >= 6)
+        assertTrue("Leerzeichen dazwischen: ${text("send")}", text("send").trim().count { it == ' ' } == words.size - 1)
+        tap(Constants.CODE_SPACE)
+        "vkx".forEach { tap("$it") } // Tippen geht danach wie immer. Ein eigenes Kunstwort, denn sie lernt es
+        assertTrue(text("send"), text("send").endsWith("vkx"))
+    }
+
+    /** Zweimal selbst verbessert, dann macht es die Tastatur. Zurückgenommen, dann lässt sie es. */
+    @Test fun eigene_Tippfehler_lernen() {
+        Typos.forgetAll(context)
+        try {
+            open("send")
+            var expected = ""
+            // ganz von vorn: Das richtige Wort darf nicht schon aus einem anderen Test bekannt sein
+            PersonalizationHelper.getUserHistoryDictionary(context.applicationContext, RichInputMethodManager.getInstance().currentSubtypeLocale).clear()
+            repeat(2) {
+                "qpwm".forEach { tap("$it") }
+                tap(Constants.CODE_SPACE)
+                assertText(expected + "qpwm ", "send")
+                repeat(5) { tap(KeyCode.DELETE) }
+                assertText(expected, "send")
+                "qpm".forEach { tap("$it") }
+                tap(Constants.CODE_SPACE)
+                expected += "qpm "
+                assertText(expected, "send")
+            }
+            assertEquals("qpm", Typos.find("qpwm")?.to)
+            "qpwm".forEach { tap("$it") }
+            tap(Constants.CODE_SPACE)
+            assertText(expected + "qpm ", "send") // jetzt von selbst
+            assertEquals("Stehenlassen bestätigt", 3, Typos.find("qpwm")!!.count)
+            tap(KeyCode.DELETE) // zurückgenommen
+            assertText(expected + "qpwm", "send")
+            tap(Constants.CODE_SPACE)
+            "qpwm".forEach { tap("$it") }
+            tap(Constants.CODE_SPACE)
+            assertText(expected + "qpwm qpwm ", "send")
+            assertEquals(null, Typos.find("qpwm")!!.to)
+            // Wer ein richtig verbessertes Wort ganz löscht, meint nicht die Verbesserung
+            repeat(2) { Typos.corrected(context, "qpwm", "qpm") }
+            "qpwm".forEach { tap("$it") }
+            tap(Constants.CODE_SPACE)
+            assertText(expected + "qpwm qpwm qpm ", "send")
+            repeat(5) { tap(KeyCode.DELETE) }
+            assertText(expected + "qpwm qpwm ", "send")
+            "qp".forEach { tap("$it") }
+            tap(Constants.CODE_SPACE)
+            assertEquals("qpm", Typos.find("qpwm")?.to)
+        } finally {
+            Typos.forgetAll(context)
+        }
+    }
+
+    /** Ein Wort, das in keinem Wörterbuch steht, aber oft geschrieben wird, lässt die Autokorrektur in Ruhe. */
+    @Test fun oft_geschriebene_eigene_Woerter_bleiben() {
+        Typos.forgetAll(context)
+        val history = PersonalizationHelper.getUserHistoryDictionary(context.applicationContext, RichInputMethodManager.getInstance().currentSubtypeLocale)
+        history.clear()
+        try {
+            open("send")
+            "hsus".forEach { tap("$it") }
+            tap(Constants.CODE_SPACE)
+            assertText("Haus ", "send") // Gegenprobe: das verbessert sie
+            repeat(4) { history.updateEntriesForWord(NgramContext.EMPTY_PREV_WORDS_INFO, "hsus", false, 1, (System.currentTimeMillis() / 1000).toInt()) }
+            SystemClock.sleep(1000)
+            "hsus".forEach { tap("$it") }
+            tap(Constants.CODE_SPACE)
+            assertText("Haus hsus ", "send")
+        } finally {
+            history.clear()
+            Typos.forgetAll(context)
+        }
+    }
+
+    /** Halten macht die Tastatur zum Touchpad. Danach steht kein Leerzeichen da, und am Rand des Textes springt nichts ins nächste Feld. */
+    @Test fun Leertaste_halten_bewegt_den_Cursor() {
+        open("send")
+        "qpm".forEach { tap("$it") }
+        assertText("qpm", "send")
+        val space = place(Constants.CODE_SPACE)
+        fun drag(dx: Float) {
+            val down = SystemClock.uptimeMillis()
+            var x = space.exactCenterX()
+            val y = space.exactCenterY()
+            event(MotionEvent.ACTION_DOWN, x, y, down)
+            SystemClock.sleep(900)
+            repeat(20) {
+                x += dx / 20
+                event(MotionEvent.ACTION_MOVE, x, y, down)
+                SystemClock.sleep(16)
+            }
+            event(MotionEvent.ACTION_UP, x, y, down)
+            SystemClock.sleep(500)
+        }
+        drag(-place("q").width() * 3f) // weit genug für den Anfang des Textes
+        assertText("qpm", "send")
+        tap("x")
+        assertText("xqpm", "send")
+        drag(place("q").width() * 3f)
+        tap("y")
+        assertText("xqpmy", "send")
+        assertEquals("die Tastatur ist wieder voll zu sehen", 1f, KeyboardSwitcher.getInstance().mainKeyboardView!!.alpha)
+        tap(Constants.CODE_SPACE)
+        assertText("xqpmy ", "send") // ein kurzer Druck bleibt ein Leerzeichen
+    }
+
+    /** Die App hat nach dem Senden zu tun. Die Tastatur darf trotzdem nicht stehen bleiben. */
+    @Test fun nach_dem_Senden_geht_es_sofort_weiter() {
+        open("chat", ChatActivity::class.java)
+        val word = "xqjxk"
+        val spots = word.associateWith { place("$it") }
+        val send = Rect().also { waitFor("Senden") { field("senden") }.getBoundsInScreen(it) }
+        fun type(letters: String) = letters.forEach { c -> spots.getValue(c).let { touch(it.exactCenterX(), it.exactCenterY()) } }
+        type(word.take(1))
+        val waits = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        var watching = false
+        val watcher = kotlin.concurrent.thread { // woran die Tastatur hängt, alle 10 ms nachgesehen
+            while (!Thread.interrupted()) try {
+                if (watching) Looper.getMainLooper().thread.stackTrace.filter { it.className.startsWith("helium314") }.take(4).takeIf { it.isNotEmpty() }
+                    ?.let { steps -> waits.merge(steps.joinToString(" < ") { "${it.methodName}:${it.lineNumber}" }, 1, Int::plus) }
+                Thread.sleep(10)
+            } catch (_: InterruptedException) { break }
+        }
+        val pauses = (1..10).map {
+            type(word.drop(1))
+            SystemClock.sleep(300) // der letzte Buchstabe soll noch ankommen, darum geht es hier nicht
+            touch(send.exactCenterX(), send.exactCenterY())
+            watching = true
+            val restart = longestPause(150)
+            val first = measureTimeMillis { type(word.take(1)) } // kommt erst zurück, wenn die Tastatur ihn verarbeitet hat
+            maxOf(restart, first, longestPause(700)).also { watching = false; SystemClock.sleep(300) }
+        }
+        watcher.interrupt()
+        val busy = waits.entries.sortedByDescending { it.value }.take(5).joinToString { "${it.key} ${it.value}×" }
+        tools.sendStatus(0, android.os.Bundle().apply { putString("pause", "längste Pause nach dem Senden in ms: $pauses, beschäftigt mit $busy") })
+        assertEquals("$word|".repeat(10), text("sent"))
+        assertText(word.take(1), "chat")
+        assertTrue("Die Tastatur stand still: $pauses ms, $busy", pauses.sorted()[pauses.size / 2] < 2 * ChatActivity.PIECE)
+    }
+
+    /** Wie lange die Tastatur am Stück auf nichts reagiert. Der Test läuft in ihrem Prozess und fragt ihren Haupt-Thread. */
+    private fun longestPause(duration: Long): Long {
+        var longest = 0L
+        val end = SystemClock.uptimeMillis() + duration
+        while (SystemClock.uptimeMillis() < end) {
+            val asked = SystemClock.uptimeMillis()
+            tools.runOnMainSync {}
+            longest = maxOf(longest, SystemClock.uptimeMillis() - asked)
+            SystemClock.sleep(5)
+        }
+        return longest
+    }
+
+    /** Wie oft die Autokorrektur eingreift, wo sie soll, und wo sie es besser ließe. Die Buchstaben gelten als genau getroffen, das ist der schwerste Fall. */
+    @Test fun wie_gut_die_Autokorrektur_trifft() {
+        open("send") // ohne großen Anfangsbuchstaben, denn auf der Tastatur mit Großbuchstaben hätten die kleinen keinen Platz
+        val ime = KeyboardSwitcher::class.java.getDeclaredField("mLatinIME").apply { isAccessible = true }.get(KeyboardSwitcher.getInstance()) as LatinIME
+        val suggest = (LatinIME::class.java.getDeclaredField("mInputLogic").apply { isAccessible = true }.get(ime) as InputLogic).mSuggest
+        val keyboard = KeyboardSwitcher.getInstance().mainKeyboardView!!.keyboard!!
+        val cases = tools.context.assets.open("tippfehler_de.tsv").bufferedReader().readLines().filterNot { it.startsWith("#") }.map { it.split("\t") }
+        val field = EditorInfo().apply { inputType = FieldsActivity.FIELDS.getValue("text").first }
+        val prefs = context.prefs()
+        val report = StringBuilder()
+        var fixed = 0
+        var spoiled = 0
+        var wrong = 0
+        try {
+            for (strength in listOf(0.4f, 0.75f, Defaults.PREF_AUTO_CORRECT_CONFIDENCE)) {
+                prefs.edit(commit = true) { putFloat(Settings.PREF_AUTO_CORRECT_CONFIDENCE, strength) }
+                Settings.getInstance().loadSettings(context, Locale.GERMANY, InputAttributes(field, false, context.packageName))
+                suggest.setAutoCorrectionThreshold(Settings.getValues().mAutoCorrectionThreshold)
+                val examples = ArrayList<String>()
+                val results = cases.map { (kind, typed, meant) ->
+                    val letters = StringUtils.toCodePointArray(typed)
+                    val spots = keyboard.getCoordinates(letters)
+                    assertTrue("kein Platz für $typed", spots.none { it < 0 } || typed.any { !it.isLetter() || it == 'ß' })
+                    val word = WordComposer() // Buchstabe für Buchstabe, denn wieder aufgenommene Wörter korrigiert die Tastatur nie
+                    letters.forEachIndexed { i, letter -> word.applyProcessedEvent(word.processEvent(Event.createSoftwareKeypressEvent(letter, letter, 0, CoordinateUtils.xFromArray(spots, i), CoordinateUtils.yFromArray(spots, i), false))) }
+                    val found = suggest.getSuggestedWords(word, NgramContext.EMPTY_PREV_WORDS_INFO, keyboard, SettingsValuesForSuggestion(false, false), true, SuggestedWords.INPUT_STYLE_TYPING, 0)
+                    val written = if (found.mWillAutoCorrect) found.getWord(SuggestedWords.INDEX_OF_AUTO_CORRECTION) else typed
+                    if (kind != "falsch" && !written.equals(meant, true)) examples += "$typed→$written"
+                    Triple(kind, written.equals(meant, true), written == typed)
+                }
+                fun percent(kind: String, right: (Triple<String, Boolean, Boolean>) -> Boolean) = results.filter { it.first == kind }.let { all -> 100 * all.count(right) / all.size }
+                fixed = percent("falsch") { it.second }
+                spoiled = percent("richtig") { !it.second }
+                wrong = percent("falsch") { !it.second && !it.third }
+                report.append("\nStärke $strength: Tippfehler richtig $fixed %, falsch ersetzt ${percent("falsch") { !it.second && !it.third }} %, seltene Wörter verdorben $spoiled %, eigene verdorben ${percent("eigen") { !it.second }} %, z. B. ${examples.take(8)}")
+            }
+        } finally {
+            prefs.edit(commit = true) { remove(Settings.PREF_AUTO_CORRECT_CONFIDENCE) }
+        }
+        tools.sendStatus(0, android.os.Bundle().apply { putString("autokorrektur", report.toString()) })
+        assertTrue(report.toString(), fixed >= 84 && spoiled <= 1 && wrong <= 5)
+    }
+
+    @Test fun Autokorrektur_und_Vorschlaege_auf_Deutsch() {
+        assertEquals("de", language)
+        open("text")
+        SystemClock.sleep(1500) // das Wörterbuch lädt beim ersten Mal
+        "Ich bin mude ".forEach { tap("$it") }
+        assertText("Ich bin müde ", "text")
+        tap(KeyCode.DELETE)
+        SystemClock.sleep(500)
+        assertEquals("Ich bin mude", text("text").trim())
+    }
+
+    /** Dreher und ss statt ß werden verbessert, aber wo ss richtig ist, bleibt es. */
+    @Test fun Buchstabendreher_und_scharfes_S() {
+        listOf("bsit" to "bist", "gross" to "groß", "heiss" to "heiß", "nihct" to "nicht", "dass" to "dass", "muss" to "muss", "wusste" to "wusste", "gehts" to "gehts", "bistdu" to "bist du", "würfde" to "würde", "sorry" to "sorry", "diessen" to "diessen").forEach { (typed, expected) ->
+            open("send")
+            SystemClock.sleep(500)
+            "$typed ".forEach { tap("$it") }
+            assertText("$expected ", "send")
+        }
+    }
+
+    @Test fun Emojis_ganz_loeschen() {
+        open("text")
+        val family = "👨‍👩‍👧‍👦"
+        val arguments = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "A$family") }
+        assertTrue(field("text")!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments))
+        assertText("A$family", "text")
+        SystemClock.sleep(500)
+        tap(KeyCode.DELETE)
+        assertText("A", "text")
+    }
+
+    @Test fun Passwort_und_PIN() {
+        open("password")
+        tap("a")
+        tap(KeyCode.SHIFT)
+        tap("B")
+        assertText("••", "password")
+        assertTrue(Settings.getValues().mIncognitoModeEnabled)
+        assertTrue(!Settings.getValues().mKeyPreviewPopupOn)
+        open("visible")
+        "geheim".forEach { tap("$it") }
+        assertText("geheim", "visible")
+        open("pin")
+        "4711".forEach { tap("$it") }
+        assertText("••••", "pin")
+        assertTrue("keine Buchstaben", placeOrNull("a") == null)
+    }
+
+    @Test fun Gelerntes_ansehen_und_endgueltig_vergessen() {
+        fun learned() = runBlocking { LearnedWords.read(tools.targetContext) }.map { it.word.lowercase() }
+        val word = "quarzplumps"
+        open("search")
+        repeat(3) { "$word ".forEach { tap("$it") } }
+        waitFor("gelerntes Wort") { learned().find { it == word } }
+        open("password") // schließt das Feld davor ab, damit alles in der Datei steht
+        "$word ".forEach { tap("$it") }
+        runBlocking { LearnedWords.read(tools.targetContext).filter { it.word.lowercase() == word }.forEach { LearnedWords.forget(tools.targetContext, it) } }
+        assertTrue(word !in learned())
+        val files = tools.targetContext.filesDir.walk().filter { it.isFile && "UserHistoryDictionary" in it.path }.toList()
+        assertTrue("$files", files.isNotEmpty())
+        files.forEach { assertTrue(it.name, word !in it.readBytes().toString(Charsets.ISO_8859_1)) }
+        LearnedWords.forgetAll(tools.targetContext)
+        assertEquals(emptyList<String>(), learned())
+    }
+
+    /**
+     * In der Vorlage blieben die Buchstaben eines vergessenen Wortes in der Datei, wenn daneben ein Wort mit Verzweigungen steht („quant“ und „quals“
+     * neben „quarompf“). Welches daneben liegt, hängt von der Reihenfolge ab, darum stehen Verzweigungen vor und nach jedem Wort, das weg soll.
+     */
+    @Test fun Vergessenes_steht_nicht_mehr_in_der_Datei() {
+        val context = tools.targetContext
+        val locale = java.util.Locale.forLanguageTag("de-AT") // nicht das Wörterbuch, mit dem hier sonst getippt wird
+        val dictionary = PersonalizationHelper.getUserHistoryDictionary(context.applicationContext, locale)
+        val now = (System.currentTimeMillis() / 1000).toInt()
+        val starts = listOf("qu", "zw", "xo")
+        val ends = listOf("ant", "als", "rompf", "ent", "els", "kwutz", "int", "ils", "gnarf", "ont", "ols")
+        val forget = starts.flatMap { start -> listOf("rompf", "kwutz", "gnarf").map { start + it } }
+        val words = starts.flatMap { start -> ends.map { start + it } }
+        fun learned() = runBlocking { LearnedWords.read(context) }.filter { it.locale == locale }
+        fun letters() = File(context.filesDir, "UserHistoryDictionary.de-AT.dict").walk().filter { it.isFile }.joinToString("") { it.readBytes().toString(Charsets.ISO_8859_1) }
+        try {
+            SystemClock.sleep(1000) // es wird nebenher angelegt, vorher Eingetragenes ginge verloren
+            words.forEach { dictionary.addUnigramEntry(it, 120, null, 0, false, false, now) }
+            dictionary.onFinishInput() // schreibt die Datei, denn die Liste sieht nur Sprachen, zu denen es schon eine gibt
+            try {
+                waitFor("alle gelernt") { true.takeIf { learned().map { it.word }.containsAll(words) } }
+            } catch (e: IllegalStateException) {
+                throw AssertionError("gelernt: ${learned().map { it.word }}, Dateien: ${context.filesDir.list()?.toList()}, darin: ${File(context.filesDir, "UserHistoryDictionary.de-AT.dict").list()?.toList()}", e)
+            }
+            listOf("rompf", "kwutz", "gnarf").forEach { assertTrue("$it steht so nicht in der Datei, der Test sähe nichts", it in letters()) }
+            learned().filter { it.word in forget }.forEach { runBlocking { LearnedWords.forget(context, it) } }
+            assertEquals((words - forget.toSet()).toSet(), learned().map { it.word }.toSet())
+            assertEquals("noch in der Datei", emptyList<String>(), listOf("rompf", "kwutz", "gnarf").filter { it in letters() })
+        } finally {
+            dictionary.clear()
+        }
+    }
+
+    /** Nur mit einem erfundenen Kontakt auf dem Emulator. Nach dem Schließen darf kein Name in einer Datei stehen. */
+    @Test fun Namen_aus_Kontakten_hinterlassen_nichts() {
+        val context = tools.targetContext
+        shell("pm grant ${context.packageName} android.permission.READ_CONTACTS")
+        shell("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:s:test --bind account_name:s:test")
+        val id = Regex("_id=(\\d+)").findAll(shell("content query --uri content://com.android.contacts/raw_contacts --projection _id")).last().groupValues[1]
+        try {
+            shell("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Zwirbelina")
+            fun files() = context.filesDir.walk().filter { it.isFile && it.path.contains("contacts.") }.toList()
+            val names = ContactsBinaryDictionary.getDictionary(context, java.util.Locale.GERMANY, null, "")
+            waitFor("Name im Wörterbuch") { true.takeIf { names.isInDictionary("Zwirbelina") } }
+            listOf("zwirbelina", "Zwirbelinas").forEach { assertTrue("$it würde gelernt", names.mayBeName(it)) }
+            assertTrue(!names.mayBeName("Kaffee"))
+            names.close()
+            waitFor("keine Datei mehr") { true.takeIf { files().isEmpty() } }
+        } finally {
+            shell("content delete --uri content://com.android.contacts/raw_contacts/$id")
+        }
+    }
+
+    /** Mit dem Schalter kommen App-Namen in die Leiste, ohne ihn nicht, und danach liegt keine Datei mehr da. */
+    @Test fun Namen_der_Apps_nur_mit_Schalter() {
+        fun files() = context.filesDir.walk().filter { it.isFile && it.path.contains("/apps.") }.toList()
+        val main = DictionaryFactory.createMainDictionaryCollection(context, Locale.GERMANY, false)
+        val name = AppsBinaryDictionary.readNames(context).flatMap { it.split(" ") }
+            .firstOrNull { name -> name.length >= 6 && name.all { it in 'a'..'z' || it in 'A'..'Z' } && !main.isValidWord(name) && !main.isValidWord(name.lowercase()) }
+        main.close()
+        assumeTrue("keine passende App auf diesem Gerät", name != null)
+        val start = name!!.lowercase().dropLast(1)
+        try {
+            for (on in listOf(true, false)) {
+                context.prefs().edit(commit = true) { putBoolean(Settings.PREF_USE_APPS, on) }
+                open("send")
+                if (on) waitFor("Namen der Apps") { true.takeIf { files().isNotEmpty() } }
+                SystemClock.sleep(1000)
+                start.forEach { tap("$it") }
+                SystemClock.sleep(500)
+                assertEquals("$name bei „$start“, Schalter $on: ${offered()}", on, name in offered())
+                tap(Constants.CODE_SPACE)
+                SystemClock.sleep(300)
+                assertTrue("wurde von selbst zu $name", !text("send").contains(name))
+            }
+            assertEquals(emptyList<File>(), files())
+        } finally {
+            context.prefs().edit(commit = true) { remove(Settings.PREF_USE_APPS) }
+        }
+    }
+
+    /** Schwarz in Aufnahmen, und die getippte Taste leuchtet nicht auf. Danach ist beides wieder wie immer. */
+    @Test fun Passwortfelder_lassen_niemanden_mitlesen() {
+        listOf("password" to true, "text" to false, "pin" to true, "text" to false).forEach { (name, hidden) ->
+            open(name)
+            assertEquals(name, hidden, secure())
+            assertEquals(name, !hidden, lightsUp(when (name) { "pin" -> "4"; "text" -> "S"; else -> "s" })) // am Satzanfang groß
+            assertTrue("Löschen leuchtet immer", lightsUp(KeyCode.DELETE))
+        }
+    }
+
+    private fun secure(): Boolean {
+        var flags = 0
+        tools.runOnMainSync { flags = (KeyboardSwitcher.getInstance().mainKeyboardView!!.rootView.layoutParams as WindowManager.LayoutParams).flags }
+        return flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+    }
+
+    private fun lightsUp(what: Any): Boolean {
+        val spot = place(what)
+        val down = SystemClock.uptimeMillis()
+        event(MotionEvent.ACTION_DOWN, spot.exactCenterX(), spot.exactCenterY(), down)
+        SystemClock.sleep(80)
+        val pressed = Key::class.java.getDeclaredField("mPressed").apply { isAccessible = true }
+        var lit = false
+        tools.runOnMainSync { lit = KeyboardSwitcher.getInstance().mainKeyboardView!!.keyboard!!.sortedKeys.any { pressed.getBoolean(it) } }
+        event(MotionEvent.ACTION_UP, spot.exactCenterX(), spot.exactCenterY(), down)
+        SystemClock.sleep(200)
+        return lit
+    }
+
+    @Test fun Ziffern_Telefon_und_Datum() {
+        open("number")
+        "12".forEach { tap("$it") }
+        assertText("12", "number")
+        open("phone")
+        "49".forEach { tap("$it") }
+        assertText("49", "phone")
+        open("date")
+        "29".forEach { tap("$it") }
+        assertText("29", "date")
+    }
+
+    @Test fun Eingabetaste_passt_zum_Feld() {
+        open("search")
+        tap("a")
+        tap(Constants.CODE_ENTER)
+        assertText("${EditorInfo.IME_ACTION_SEARCH}", "action")
+        open("send")
+        tap("a")
+        tap(Constants.CODE_ENTER)
+        assertText("${EditorInfo.IME_ACTION_SEND}", "action")
+        open("text")
+        tap("A")
+        tap(Constants.CODE_ENTER)
+        tap("B")
+        assertText("A\nB", "text")
+    }
+
+    @Test fun Drehen_mitten_im_Schreiben() {
+        open("text")
+        "Hal".forEach { tap("$it") }
+        val upright = place("l").width()
+        turn(UiAutomation.ROTATION_FREEZE_90)
+        assertTrue("Tasten sind breiter", place("l").width() > upright)
+        "lo".forEach { tap("$it") }
+        assertText("Hallo", "text")
+        turn(UiAutomation.ROTATION_FREEZE_0)
+        tap(KeyCode.DELETE)
+        assertText("Hall", "text")
+    }
+
+    private fun turn(rotation: Int) {
+        ui.setRotation(rotation)
+        SystemClock.sleep(2500)
+        if (placeOrNull("l") == null) field("text")!!.let { val spot = Rect().also(it::getBoundsInScreen); touch(spot.left + 60f, spot.exactCenterY()) }
+        waitFor("Tastatur nach dem Drehen") { placeOrNull("l") }
+        SystemClock.sleep(800)
+    }
+
+    @Test fun nichts_davon_steht_im_Protokoll() {
+        shell("logcat -c")
+        open("password")
+        "qwertzuq".forEach { tap("$it") }
+        open("text")
+        "Qwertzuq ".forEach { tap("$it") }
+        SystemClock.sleep(500)
+        assertTrue("qwertzuq" !in shell("logcat -d").lowercase())
+    }
+}

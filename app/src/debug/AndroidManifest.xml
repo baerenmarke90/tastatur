@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Nur in der Testfassung: Felder aller Art zum Ausprobieren. -->
+        <activity
+            android:name="de.reiswienudel.tastatur.FieldsActivity"
+            android:exported="true"
+            android:label="Testfelder"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Eigener Prozess wie eine fremde App. -->
+        <activity
+            android:name="de.reiswienudel.tastatur.ChatActivity"
+            android:exported="true"
+            android:label="Testchat"
+            android:process=":chat"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

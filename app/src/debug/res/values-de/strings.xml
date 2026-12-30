@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+    Nach der Vorlage, am 29.12.2026 geändert: eigene Namen.
+-->
+<resources>
+    <string name="english_ime_name">Tastatur Test</string>
+    <string name="spell_checker_service_name">Rechtschreibprüfung (Tastatur Test)</string>
+</resources>
