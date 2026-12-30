@@ -15,6 +15,8 @@ object Colloquial {
         dat icke nüscht kieken büschen lütt
         sorry sry ok oki oke okay okidoki lol omg rofl hdl lg vg mfg glg btw
         digga diggah brudi bro mega nice cool chillig chillen gechillt cringe sus safe wild
-        insta tiktok whatsapp
+        insta tiktok whatsapp snapchat youtube netflix spotify reddit twitch discord
+        usw bzw evtl vllt vlt ggf bspw inkl exkl sog ca etc zb zzgl bzgl mind min std nr str mio mrd jmd
+        iwie iwo iwas iwann eig wg wgn kp idk tbh thx pls asap mms ki
     """.split(Regex("\\s+")).filterTo(HashSet()) { it.isNotEmpty() }
 }

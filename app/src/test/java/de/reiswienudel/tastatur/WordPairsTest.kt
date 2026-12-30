@@ -9,7 +9,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.util.Locale
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -44,6 +46,24 @@ class WordPairsTest {
         }.also { Certainty.weighPairs(it, pairs, previous, frequency) }.first().mWord
         assertEquals("mir", first("sag", "nur" to 450, "mir" to 400))
         assertEquals("nur", first("sag", "nur" to 450, "mir" to 400, from = Dictionary.TYPE_USER_HISTORY), "Gelerntes hat seine eigenen Punkte")
+    }
+
+    @Test fun Abwegiges_macht_dem_Ueblichen_Platz() {
+        val frequency = { word: String -> mapOf("Mohr" to 87, "mehr" to 205, "Dank" to 145, "dann" to 195)[word] ?: -1 }
+        fun left(previous: String?, typed: String, vararg all: Pair<String, Int>) = all.mapTo(mutableListOf()) { (word, score) ->
+            SuggestedWordInfo(word, "", score * 1000, SuggestedWordInfo.KIND_CORRECTION, Dictionary.PhonyDictionary(Dictionary.TYPE_MAIN), SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+        }.also { Certainty.dropUnlikely(it, typed, pairs, previous, frequency) }.map { it.mWord }
+        assertEquals(listOf("mehr"), left("nicht", "mohr", "Mohr" to 1550, "mehr" to 600))
+        assertEquals(listOf("Mohr", "mehr"), left(null, "mohr", "Mohr" to 1550, "mehr" to 600), "ohne Wort davor")
+        assertEquals(listOf("Mohr", "mehr"), left("nicht", "Mohr", "Mohr" to 1550, "mehr" to 600), "genau so getippt")
+        assertEquals(listOf("Dank", "dann"), left("vielen", "dankk", "Dank" to 1700, "dann" to 600), "das ist üblich")
+    }
+
+    @Test fun Verbformen_die_im_Woerterbuch_fehlen_bleiben() {
+        val frequency = { word: String -> mapOf("turnen" to 90, "Ernte" to 100, "ernten" to 90, "malen" to 110, "male" to 80)[word] ?: -1 }
+        listOf("turne", "Turne", "turn").forEach { assertTrue(Certainty.isVerbForm(it, Locale.GERMANY, frequency), it) }
+        listOf("ernte" to "ein Hauptwort", "male" to "steht im Wörterbuch", "turnr" to "vertippt", "tur" to "zu kurz").forEach { (word, why) -> assertFalse(Certainty.isVerbForm(word, Locale.GERMANY, frequency), why) }
+        assertFalse(Certainty.isVerbForm("turne", Locale.US, frequency))
     }
 
     @Test fun das_Wort_davor() {

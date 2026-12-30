@@ -680,10 +680,13 @@ class DeviceTest {
         open("send")
         "wir essen gut ".forEach { tap("$it") }
         assertText("wir essen gut ", "send")
+        open("send")
+        "usw evtl ".forEach { tap("$it") }
+        assertText("usw evtl ", "send")
     }
 
     @Test fun Buchstabendreher_und_scharfes_S() {
-        listOf("bsit" to "bist", "gross" to "groß", "heiss" to "heiß", "nihct" to "nicht", "dass" to "dass", "muss" to "muss", "wusste" to "wusste", "gehts" to "gehts", "bistdu" to "bist du", "würfde" to "würde", "sorry" to "sorry", "diessen" to "diessen").forEach { (typed, expected) ->
+        listOf("bsit" to "bist", "gross" to "groß", "heiss" to "heiß", "nihct" to "nicht", "dass" to "dass", "muss" to "muss", "wusste" to "wusste", "gehts" to "gehts", "bistdu" to "bist du", "würfde" to "würde", "sorry" to "sorry", "diessen" to "diesen").forEach { (typed, expected) ->
             open("send")
             SystemClock.sleep(500)
             "$typed ".forEach { tap("$it") }

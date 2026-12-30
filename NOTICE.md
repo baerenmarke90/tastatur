@@ -55,13 +55,15 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Tippfehler lernen:** Was man zweimal gleich verbessert, verbessert die Tastatur dann selbst, zurückgenommene Korrekturen lässt sie sein. Bei mehreren Verbesserungen gilt die häufigste, Neueres zählt mehr (`Typos.kt`, `TyposScreen.kt`, eingehängt in `InputLogic.java` und `Suggest.kt`). „Aus deinem Schreiben lernen“ auszuschalten macht nur Pause, gelöscht wird auf den eigenen Seiten.
 - **Anpassen:** Die Stärke der Autokorrektur richtet sich danach, was man zurücknimmt oder von Hand nachholt (`CorrectionStrength.kt`, eingehängt in `InputLogic.java`, `Suggest.kt` und
   `SettingsValues.java`). Oft geschriebene eigene Wörter bleiben unverändert (`DictionaryFacilitatorImpl.isOwnWord`), mit einem vergessenen Wort gehen auch die Verbesserungen dorthin.
-- **Treffpunkte der Finger:** Je Buchstabe merkt sich die Tastatur den durchschnittlichen Abstand zur Mitte und verschiebt die Grenze zur Nachbartaste um höchstens ein Fünftel
+- **Treffpunkte der Finger:** Je Buchstabe merkt sich die Tastatur den durchschnittlichen Abstand zur Mitte und verschiebt die Grenze zur Nachbartaste um höchstens zwei Fünftel. Solange zu einer Taste wenig bekannt ist, gilt der Durchschnitt ihrer Reihe
   (`TouchSpots.kt`, eingehängt in `KeyDetector.java`, `KeyboardActionListenerImpl.kt` und `InputLogic.java`).
 - **Reihenfolge beim Lernen:** Jedes Wörterbuch arbeitet seine Aufgaben nacheinander ab (`ExpandableBinaryDictionary.java`). Vorher konnte ein vergessenes Wort wieder hereinkommen.
 - **Tastengrößen:** Tasten, Lücken und Ränder haben neue Maße (`config.xml`, `KeyboardParams.addEdgeGap`), und die unterste Buchstabenreihe füllt den Platz neben Umschalt- und Löschtaste (`KeyboardParser.kt`).
 - **Zeichen beim Gedrückthalten:** Die Blase sitzt mittig über der Taste und ist so breit wie sie (`PopupKeysKeyboard.java`, `KeyPreviewChoreographer.java`, `KeyPreviewDrawParams.java`). Was eine eigene Taste hat, steht ab Werk nicht noch einmal da, darum haben u und o die Ziffern.
 - **Namen der Apps** als Vorschläge: am 29.12.2026 entfernt, seit dem 30.12.2026 wieder da, mit Schalter und ab Werk aus. Sie werden nie von selbst eingesetzt und beim Ausschalten gelöscht (`AppsBinaryDictionary.java`, `AppNames.kt`).
 - **Kurze Wörter:** Seltene Kürzel und Exoten („UN“, „mA“) verdrängen kein häufiges Wort mehr, und vertauschte Buchstaben zählen mehr (`Certainty.kt`).
+- **Verbformen:** „ich turne“ bleibt, auch wenn das Wörterbuch nur „turnen“ kennt, und Abwegiges verdrängt nicht, was nach dem Wort davor üblich ist (`Certainty.isVerbForm`, `Certainty.dropUnlikely`).
+- **Klare Fälle:** Steht ein Vorschlag weit vor allen anderen, wird er auch bei mehreren falschen Buchstaben eingesetzt (`Certainty.isClear`, eingehängt in `Suggest.kt`).
 - **Zusammenhang:** Die Autokorrektur berücksichtigt das Wort davor und die Alltagssprache, und Hauptwörter schreibt sie danach groß (`WordPairs.kt`, `Certainty.weighPairs`, eingehängt in `Suggest.kt` und `LatinIME.java`).
 - **Tippprotokoll:** nur in Testfassungen und ab Werk aus. Es bleibt auf dem Gerät und verfällt nach sieben Tagen (`src/debug/…/TypingLog.kt`, eingehängt in `InputLogic.java`). In der Fassung für alle fehlt es.
 - **Lieber keine Verbesserung als eine falsche:** Passt ein zweites Wort fast genauso gut, bleibt das getippte stehen. Getippte Umlaute zählen (`Certainty.kt`).
@@ -70,7 +72,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Halten einer Taste:** Solange ihre Zeichen zu sehen sind, treten die anderen Tasten zurück (`Veil.kt`, eingehängt in `MainKeyboardView.java`).
 - **Emojis:** Die Taste ist ab Werk da. Auf der Seite stehen sie weiter auseinander (`EmojiParser.kt`, `KeyboardView.java`), mit eigenen Symbolen für die Gruppen (`emoji_*.xml`), die der Vorlage für „Material“ und „Rounded“ sind entfernt.
 - **Vorschau:** Über „Farben und Stil“ und „Größe und Form“ steht die Tastatur so, wie sie gerade eingestellt ist (`KeyboardPreview.kt`).
-- **Weitere Apps:** eine Seite mit Verweisen auf die anderen Apps von Reis wie Nudel im Play Store (`OurApps.kt`).
+- **Weitere Apps:** eine Seite mit Verweisen auf die anderen Apps von Reis wie Nudel im Play Store (`OurApps.kt`). Die Namen und Symbole dieser Apps (`drawable-nodpi/app_*.webp`), der Name „Reis wie Nudel“ und das Symbol dieser App sind Kennzeichen. Nach Abschnitt 7 Buchstabe e der GPL geben wir keine Rechte, sie als Kennzeichen zu nutzen.
 - **Wörterbuch Englisch (USA):** wieder das unveränderte aus Android, ohne die Ergänzungen von OpenBoard.
 - **Querformat:** Eine Kamera in der oberen Hälfte des Bildschirms macht die Tastatur nicht mehr schmaler (`ResourceUtils.java`).
 - **Vibration** ab Werk auch bei „Nicht stören“ (`Defaults.kt`).

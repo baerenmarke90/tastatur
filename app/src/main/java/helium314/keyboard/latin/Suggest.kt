@@ -65,7 +65,10 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
     private fun thresholdFor(word: String): Float {
         val adapted = if (mAutoCorrectionThreshold == Float.MAX_VALUE) null else CorrectionStrength.current(Settings.getValues())
         val threshold = adapted?.let(SettingsValues::autoCorrectionThreshold) ?: mAutoCorrectionThreshold
-        return if (word.length <= SHORT_WORD && threshold > THRESHOLD_VERY_AGGRESSIVE) max(threshold, THRESHOLD_SHORT_WORD) else threshold
+        if (word.length > SHORT_WORD || threshold <= THRESHOLD_VERY_AGGRESSIVE) return threshold
+        // Who keeps on making up for missing corrections wants them for short words, too.
+        val bold = (((adapted ?: Settings.getValues().mAutoCorrectConfidence) - NORMAL_CONFIDENCE) / (CorrectionStrength.MOST_CONFIDENCE - NORMAL_CONFIDENCE)).coerceIn(0f, 1f)
+        return max(threshold, THRESHOLD_SHORT_WORD + (THRESHOLD_SHORT_WORD_BOLD - THRESHOLD_SHORT_WORD) * bold)
     }
 
     /** Nobody forgets that many letters: "mega" is not "Megawatt". It is still suggested. */
@@ -108,7 +111,11 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         Certainty.weighUmlauts(suggestionsContainer, typedWordString, mDictionaryFacilitator.mainLocale)
         Certainty.preferSwapped(suggestionsContainer, typedWordString, mDictionaryFacilitator.mainLocale)
         val pairs = if (resultsArePredictions) null else WordPairs.get(mDictionaryFacilitator.mainLocale.language)
-        if (pairs != null) Certainty.weighPairs(suggestionsContainer, pairs, WordPairs.previous(ngramContext), mDictionaryFacilitator::getMainFrequency)
+        if (pairs != null) {
+            val previous = WordPairs.previous(ngramContext)
+            Certainty.weighPairs(suggestionsContainer, pairs, previous, mDictionaryFacilitator::getMainFrequency)
+            Certainty.dropUnlikely(suggestionsContainer, typedWordString, pairs, previous, mDictionaryFacilitator::getMainFrequency)
+        }
         AppNames.onlySuggest(suggestionsContainer, typedWordString)
         capitalizeAndAddTrailingSingleQuotes(suggestionsContainer, capsMode, trailingSingleQuotesCount, mDictionaryFacilitator.mainLocale)
         val capitalizedTypedWord = capitalize(typedWordString, capsMode, mDictionaryFacilitator.mainLocale)
@@ -130,6 +137,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         val mayCorrect = isCorrectionEnabled && wordComposer.isComposingWord && !wordComposer.isResumed
         // names, dialect and the like: written often enough, it is a word of this user, even if no dictionary knows it
         val isOwnWord = typo == null && mayCorrect && (Colloquial.contains(typedWordString, mDictionaryFacilitator.mainLocale)
+            || Certainty.isVerbForm(typedWordString, mDictionaryFacilitator.mainLocale, mDictionaryFacilitator::getMainFrequency)
             || Settings.getValues().mUsePersonalizedDicts && mDictionaryFacilitator.isOwnWord(typedWordString))
         // "das wetter": lower case is a word, too, but not here
         val upperCase = if (!mayCorrect || typo != null || isOwnWord || capsMode != CapsMode.OFF) null
@@ -157,7 +165,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             wordComposer,
             suggestionResults,
             firstOccurrenceOfTypedWordInSuggestions,
-            typedWordFirstOccurrenceWordInfo
+            typedWordFirstOccurrenceWordInfo,
+            isClear = typedWordFirstOccurrenceWordInfo == null && Certainty.isClear(suggestionsContainer, typedWordString)
         )
         val hasAutoCorrection = wantsAutoCorrection && (typo != null || upperCase != null || !Certainty.isGuess(suggestionsContainer, typedWordString))
         val typedWordInfo = SuggestedWordInfo(typedWordString, "", SuggestedWordInfo.MAX_SCORE,
@@ -225,7 +234,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         wordComposer: WordComposer,
         suggestionResults: SuggestionResults,
         firstOccurrenceOfTypedWordInSuggestions: Int,
-        typedWordInfo: SuggestedWordInfo?
+        typedWordInfo: SuggestedWordInfo?,
+        isClear: Boolean = false
     ): Pair<Boolean, Boolean> {
         val consideredWord = typedWordString.dropLast(trailingSingleQuotesCount)
         val firstAndTypedEmptyInfos by lazy { getEmptyWordSuggestions() }
@@ -285,7 +295,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                 // mFirstSuggestionExceedsConfidenceThreshold is always set to false, so currently this branch is useless
                 return true to true
             }
-            if (!AutoCorrectionUtils.suggestionExceedsThreshold(firstSuggestion, consideredWord, thresholdFor(consideredWord))
+            if (!isClear && !AutoCorrectionUtils.suggestionExceedsThreshold(firstSuggestion, consideredWord, thresholdFor(consideredWord))
                 || isCompletion(consideredWord, firstSuggestion) || AppNames.forbidsCorrection(firstSuggestion, consideredWord)) {
                 // Score is too low for autocorrect
                 // todo: maybe also do something here depending on ngram context?
@@ -429,6 +439,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         private const val MAX_FORGOTTEN_LETTERS = 2
         // see SettingsValues.mAutoCorrectionThreshold, for confidence 0.24 and 0.8
         private const val THRESHOLD_SHORT_WORD = 0.188f
+        private const val THRESHOLD_SHORT_WORD_BOLD = 0.1f
+        private const val NORMAL_CONFIDENCE = 0.6f
         private const val THRESHOLD_VERY_AGGRESSIVE = 0.036f
 
         private val TAG: String = Suggest::class.java.simpleName

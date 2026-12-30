@@ -18,8 +18,8 @@ android {
         minSdk = 29
         targetSdk = 36
         // Beginnt bei 10001: AppUpgrade.kt der Vorlage stellt bei Zahlen bis 4201 alte Einstellungen von HeliBoard um.
-        versionCode = 10015 // a new number makes the app unpack its dictionaries again
-        versionName = "0.2.14"
+        versionCode = 10016 // a new number makes the app unpack its dictionaries again
+        versionName = "0.2.15"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters.clear()

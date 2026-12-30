@@ -33,11 +33,11 @@ public class Saetze {
     /** wie Suggest.shouldBeAutoCorrected und Certainty, mit den Wörtern davor */
     static String schreiben(String typed, List<Messen.Info> l0, List<String> davor, float c) {
         warum = "";
-        if (frei.contains(typed)) return typed;
+        if (frei.contains(typed) || Messen.verbform(typed)) return typed;
         var l = Messen.umlaute(typed, l0);
         if (paare != null) { String vor = davor.isEmpty() ? "^" : davor.get(davor.size() - 1); List<Messen.Info> r = new ArrayList<>();
             for (var i : l) if (i.score() < 1000000 || NEUEXOT == 0) r.add(new Messen.Info(i.word(), i.score() + (int) (1000 * GEWICHT * paare.mehr(i.word(), vor, Messen.prob(i.word()))), i.kind())); else r.add(i);
-            r.sort((x, y) -> Integer.compare(y.score(), x.score())); l = r;
+            r.sort((x, y) -> Integer.compare(y.score(), x.score())); l = Messen.abwegig(typed, r, vor);
             // nur groß oder klein: was hier häufiger ist
             if (GROSS > 0 && !davor.isEmpty()) { String besser = typed; double best = paare.anteil(typed, vor, Messen.prob(typed)) * GROSS; boolean da = Messen.prob(typed) >= 0;
                 if (da) { String g = Character.toUpperCase(typed.charAt(0)) + typed.substring(1); if ((Messen.prob(g) >= 0 || paare.wort.containsKey(g)) && paare.anteil(g, vor, Messen.prob(g)) > best) return g; } } }
@@ -78,7 +78,7 @@ public class Saetze {
 
     public static void main(String[] a) throws Exception {
         System.load(a[0]); Messen.setup(a[1]); for (String w : Files.readString(Path.of(a[3])).split("\\s+")) frei.add(w);
-        if (System.getProperty("paare") != null) paare = new Paare(System.getProperty("paare"));
+        if (System.getProperty("paare") != null) paare = Messen.paare = new Paare(System.getProperty("paare"));
         float c = Float.parseFloat(a[4]); double streu = Double.parseDouble(a[5]), schlampig = Double.parseDouble(a[6]); int runden = Integer.parseInt(a[7]);
         int n = 0, vertippt = 0, gut = 0, stehen = 0, falsch = 0, kaputt = 0, gross = 0; Map<String, Integer> warumKaputt = new TreeMap<>(), liste = new TreeMap<>(); Random z = new Random(7);
         for (int r = 0; r < runden; r++) for (String line : Files.readAllLines(Path.of(a[2]))) { if (line.startsWith("#") || line.isBlank()) continue; String[] w = line.split(" "); List<String> davor = new ArrayList<>();

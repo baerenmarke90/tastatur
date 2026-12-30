@@ -2542,8 +2542,8 @@ public final class InputLogic {
         if (!mWordComposer.isBatchMode())
             mTypoWatcher.onWord(mConnection.getExpectedSelectionStart() - chosenWord.length(), typedWord, chosenWord,
                     commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK);
-        if (commitType != LastComposedWord.COMMIT_TYPE_MANUAL_PICK && !mWordComposer.isBatchMode() && mayLearnTypos(settingsValues)) {
-            Typos.confirmed(mLatinIME, typedWord, chosenWord);
+        if (!mWordComposer.isBatchMode() && mayLearnTypos(settingsValues)) {
+            if (commitType != LastComposedWord.COMMIT_TYPE_MANUAL_PICK) Typos.confirmed(mLatinIME, typedWord, chosenWord);
             // resumed words don't have the positions of the fingers any more
             if (settingsValues.mAdaptTouch && !mWordComposer.isResumed() && mDictionaryFacilitator.isInMainDictionary(chosenWord))
                 TouchSpots.learn(mLatinIME, typedWord, chosenWord, mWordComposer.getInputPointers(), KeyboardSwitcher.getInstance().getKeyboard());

@@ -128,8 +128,8 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
 //            if (mkv.keyboard?.mId?.isAlphabetShiftedManually == true)
 //                Event.createSoftwareKeypressEvent(primaryCode, metaState or KeyEvent.META_SHIFT_ON, mkv.getKeyX(x), mkv.getKeyY(y), isKeyRepeat)
 //            else Event.createSoftwareKeypressEvent(primaryCode, metaState, mkv.getKeyX(x), mkv.getKeyY(y), isKeyRepeat)
-            val touchX = TouchSpots.forSuggestions(primaryCode, mkv.getKeyX(x), mkv.getKeyY(y), mkv.keyboard)
-            Event.createSoftwareKeypressEvent(primaryCode, metaState, touchX, mkv.getKeyY(y), isKeyRepeat)
+            val (touchX, touchY) = TouchSpots.forSuggestions(primaryCode, mkv.getKeyX(x), mkv.getKeyY(y), mkv.keyboard)
+            Event.createSoftwareKeypressEvent(primaryCode, metaState, touchX, touchY, isKeyRepeat)
         }
         latinIME.onEvent(event)
         metaAfterCodeInput(primaryCode)

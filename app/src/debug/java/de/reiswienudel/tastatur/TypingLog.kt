@@ -7,6 +7,7 @@ import helium314.keyboard.latin.NgramContext
 import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.common.InputPointers
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Log
 import java.io.File
 import java.io.IOException
@@ -49,7 +50,7 @@ object TypingLog {
         if (!isOn(context)) return
         if (typed == written && known) return later { counter(context).takeIf { it.exists() }?.writeText("${good(context) + 1}") }
         if (!isPlain(typed) || !isPlain(written)) return
-        val how = if (picked) "gewählt" else if (typed == written) "bleibt" else "ersetzt"
+        val how = if (picked) "gewählt" else if (typed != written) "ersetzt" else if (Settings.getValues().mAutoCorrectEnabled) "bleibt" else "bleibt, Feld ohne Autokorrektur"
         val last = before.extractPrevWordsContextArray().lastOrNull().orEmpty()
         val context1 = if (last.isEmpty() || last == NgramContext.BEGINNING_OF_SENTENCE_TAG || frequency(last) >= EVERYDAY) last else "…"
         val words = (0 until minOf(offered.size(), 6)).map { offered.getInfo(it) }.filterNot { it.isEmoji }.joinToString(" ") {
@@ -76,12 +77,13 @@ object TypingLog {
     /** Ein gewöhnliches Wort: keine Mailadresse, kein Link, keine Zahl und kein Code. */
     internal fun isPlain(word: String) = word.length in 2..25 && word.all { it.isLetter() || it == '\'' || it == '-' } && word.drop(1).none { it.isUpperCase() }
 
-    /** Je Buchstabe, wie weit der Finger neben der Mitte der Taste lag, in Prozent ihrer Größe. */
+    /** Je Buchstabe, wie weit der Finger wirklich neben der Mitte der Taste lag, in Prozent ihrer Größe, also ohne die Anpassung in [TouchSpots]. */
     private fun fingers(typed: String, at: InputPointers, keyboard: Keyboard?): String {
         if (keyboard == null || at.pointerSize < typed.length) return ""
         return typed.mapIndexed { i, c ->
             val key = keyboard.getKey(c.lowercaseChar().code) ?: return@mapIndexed "?"
-            "${100 * (at.xCoordinates[i] - key.x - key.width / 2) / key.width.coerceAtLeast(1)},${100 * (at.yCoordinates[i] - key.y - key.height / 2) / key.height.coerceAtLeast(1)}"
+            val (x, y) = TouchSpots.touched(c.lowercaseChar().code, at.xCoordinates[i], at.yCoordinates[i], keyboard)
+            "${100 * (x - key.x - key.width / 2) / key.width.coerceAtLeast(1)},${100 * (y - key.y - key.height / 2) / key.height.coerceAtLeast(1)}"
         }.joinToString(" ")
     }
 

@@ -27,6 +27,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Locale
+import java.util.Random
 import kotlin.math.abs
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -70,7 +71,8 @@ class TouchSpotsTest {
             val key = key(letter)
             val px = (key.x + key.width * (0.5f + x)).toInt()
             val py = (key.y + key.height * (0.5f + y)).toInt()
-            pointers.addPointerAt(i, TouchSpots.forSuggestions(typed[i].code, px, py, keyboard), py, 0, 0)
+            val (usedX, usedY) = TouchSpots.forSuggestions(typed[i].code, px, py, keyboard)
+            pointers.addPointerAt(i, usedX, usedY, 0, 0)
         }
         TouchSpots.learn(latinIME, typed, word, pointers, keyboard)
     }
@@ -101,7 +103,7 @@ class TouchSpotsTest {
         write("nn", -0.15f, times = 200)
         val key = key('n')
         val touched = (key.x + key.width * 0.35f).toInt()
-        val used = TouchSpots.forSuggestions('n'.code, touched, key.y + key.height / 2, keyboard)
+        val (used, _) = TouchSpots.forSuggestions('n'.code, touched, key.y + key.height / 2, keyboard)
         assertTrue(abs(used - (key.x + key.width / 2f)) < key.width * 0.03f, "$used")
     }
 
@@ -110,6 +112,39 @@ class TouchSpotsTest {
         assertEquals('b', leftOfN().let { hit(it.first, it.second) })
         write("in", -0.3f, typed = "ib", times = 60) // ein Tippfehler, den die Autokorrektur verbessert hat
         assertEquals('n', leftOfN().let { hit(it.first, it.second) })
+    }
+
+    /** Daumen, die in der obersten Reihe fast eine halbe Taste zu weit links und zu tief landen: Danach sitzt fast alles. */
+    @Test fun wer_eine_ganze_Reihe_verfehlt_trifft_sie_danach() {
+        val top = "qwertzuiopü"
+        val chance = Random(5)
+        fun touch(letter: Char): Pair<Float, Float> = key(letter).let {
+            val (x, y) = if (letter in top) -0.42f to 0.45f else 0f to 0f
+            it.x + it.width * (0.5f + x + chance.nextGaussian().toFloat() * 0.18f) to it.y + it.height * (0.5f + y + chance.nextGaussian().toFloat() * 0.15f)
+        }
+        val words = listOf("heute", "nicht", "weiter", "reicht", "lustig", "abend", "schnell", "gestern", "warten", "zeit", "morgen", "kommt", "etwas", "besser", "wieder", "immer")
+        fun hits() = words.flatMap { it.toList() }.let { all -> (1..4).sumOf { all.count { c -> touch(c).let { (x, y) -> hit(x, y) } == c } } * 25 / all.size }
+        val before = hits()
+        repeat(12) {
+            words.forEach { word ->
+                val touches = word.map { touch(it) }
+                val typed = touches.map { (x, y) -> hit(x, y) ?: '?' }.joinToString("")
+                if ('?' in typed || typed.any { !it.isLetter() }) return@forEach
+                val pointers = InputPointers(48)
+                touches.forEachIndexed { i, (x, y) -> TouchSpots.forSuggestions(typed[i].code, x.toInt(), y.toInt(), keyboard).let { (usedX, usedY) -> pointers.addPointerAt(i, usedX, usedY, 0, 0) } }
+                TouchSpots.learn(latinIME, typed, word, pointers, keyboard)
+            }
+        }
+        val after = hits()
+        assertTrue(after >= 95 && after - before >= 8, "vorher $before %, nachher $after %")
+        "qwertzuiopüasdfghjklöäyxcvbnm".forEach { assertEquals(it, hit(key(it).x + key(it).width / 2f, key(it).y + key(it).height / 2f), "genau gezielt") }
+    }
+
+    @Test fun was_verschoben_wurde_laesst_sich_zurueckrechnen() {
+        write("nn", -0.3f, 0.2f, times = 60)
+        val (x, y) = TouchSpots.forSuggestions('n'.code, 700, 420, keyboard)
+        val (backX, backY) = TouchSpots.touched('n'.code, x, y, keyboard)
+        assertTrue(abs(backX - 700) <= 1 && abs(backY - 420) <= 1, "$backX $backY")
     }
 
     @Test fun ausgeschaltet_gilt_die_Taste_unter_dem_Finger() {

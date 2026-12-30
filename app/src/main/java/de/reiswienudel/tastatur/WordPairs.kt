@@ -62,11 +62,13 @@ class WordPairs(input: InputStream) {
         return ((if (w < 0) 0.0 else count(b, w)) + UNKNOWN * alone) / (before.counts[b] + UNKNOWN)
     }
 
+    fun knows(previous: String?) = previous != null && before.find(previous) >= 0
+
     /** How much more likely [word] is here than the dictionary thinks, in powers of ten. Without a known word before it counts half. Two words at once are not in the dictionary. */
     fun more(word: String, previous: String?, frequency: Int): Double {
         if (frequency < 0) return 0.0
         val more = log10(share(word, previous, frequency) / inDictionary(frequency)).coerceIn(-MOST, MOST)
-        return if (previous != null && before.find(previous) >= 0) more else more / 2
+        return if (knows(previous)) more else more / 2
     }
 
     /** "das wetter" is rather "das Wetter". @return the word in upper case, or null if lower case is right or possible */

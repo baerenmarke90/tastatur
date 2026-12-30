@@ -19,7 +19,7 @@ object CorrectionStrength {
     const val MOST = 0.35f
     private const val LEAST_CONFIDENCE = 0.1f
     /** Knapp unter „Sehr stark“, denn ab da sind auch kurze Wörter nicht mehr geschützt, siehe Suggest. */
-    private const val MOST_CONFIDENCE = 0.79f
+    internal const val MOST_CONFIDENCE = 0.79f
 
     /** Eine falsche Verbesserung ärgert mehr als eine fehlende. Im Gleichgewicht kommt auf zwei fehlende eine falsche. */
     private const val STEP_BACK = 0.04f

@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.reiswienudel.tastatur
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.NgramContext
 import helium314.keyboard.latin.R
 
@@ -42,8 +50,9 @@ fun TypingLogScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var on by remember { mutableStateOf(TypingLog.isOn(context)) }
     var lines by remember { mutableStateOf(TypingLog.read(context)) }
+    fun text() = (listOf("gut\t${TypingLog.good(context)}\t${BuildConfig.VERSION_NAME}") + lines).joinToString("\n")
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) context.contentResolver.openOutputStream(uri)?.use { it.write((listOf("gut\t${TypingLog.good(context)}") + lines).joinToString("\n").toByteArray()) }
+        if (uri != null) context.contentResolver.openOutputStream(uri)?.use { it.write(text().toByteArray()) }
     }
     SubPage(TypingLog.TITLE, onBack) {
         TextBlock("Schreibt mit, wenn die Autokorrektur ein Wort ersetzt, ein unbekanntes stehen lässt oder du etwas selbst verbesserst, dazu die Vorschläge und wo deine Finger lagen. " +
@@ -55,7 +64,13 @@ fun TypingLogScreen(onBack: () -> Unit) {
         if (!on) return@SubPage
         Headline("${lines.size} Einträge, ${TypingLog.good(context)} Wörter richtig getippt")
         if (lines.isEmpty()) return@SubPage
-        Segments({ Line("Als Datei speichern", text = "Was hier darunter steht, dazu Punkte, Stärke und Fingerlage", onClick = { save.launch("tippprotokoll.txt") }) })
+        TextBlock("In der Datei steht, was hier darunter steht, dazu die Punkte der Vorschläge, die Stärke und wo deine Finger lagen.")
+        Row(Modifier.padding(horizontal = Look.edge, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
+            Button({
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text()), null))
+            }) { Text("Teilen") }
+            FilledTonalButton({ save.launch("tippprotokoll.txt") }) { Text("Als Datei speichern") }
+        }
         Headline("Was darin steht, Neues zuerst")
         Segments(*lines.reversed().map<String, @Composable () -> Unit> { line ->
             {

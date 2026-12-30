@@ -28,7 +28,7 @@ class CertaintyTest {
         assertEquals("wurde", sorted("würfde", "wurde" to 450, "würde" to 379, locale = Locale.US).first())
     }
 
-    private val frequencies = mapOf("UN" to 111, "und" to 250, "uns" to 190, "Uhr" to 189, "Ur" to 64, "Bus" to 140, "bis" to 205, "müde" to 115, "Mode" to 125)
+    private val frequencies = mapOf("UN" to 111, "USB" to 96, "und" to 250, "uns" to 190, "Uhr" to 189, "Ur" to 64, "Bus" to 140, "bis" to 205, "müde" to 115, "Mode" to 125)
     private fun left(typed: String, vararg all: Pair<String, Int>, from: String = Dictionary.TYPE_MAIN) = all.mapTo(mutableListOf()) { (word, score) ->
         SuggestedWordInfo(word, "", score * 1000, SuggestedWordInfo.KIND_CORRECTION, Dictionary.PhonyDictionary(from), SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
     }.also { Certainty.dropExotic(it, typed) { word -> frequencies[word] ?: -1 } }.map { it.mWord }
@@ -36,10 +36,27 @@ class CertaintyTest {
     @Test fun ein_seltenes_Kuerzel_verdraengt_kein_haeufiges_Wort() {
         assertEquals(listOf("und", "uns"), left("un", "UN" to 1606, "und" to 567, "uns" to 381))
         assertEquals(listOf("Uhr"), left("ur", "Ur" to 1460, "Uhr" to 429))
+        assertEquals(listOf("USB", "uns"), left("usb", "USB" to 1600, "uns" to 500), "bekannt genug")
         assertEquals(listOf("UN", "und"), left("UN", "UN" to 1606, "und" to 567), "groß getippt ist es gemeint")
         assertEquals(listOf("Bus", "bis"), left("bus", "Bus" to 1700, "bis" to 500), "häufig genug")
         assertEquals(listOf("müde", "Mode"), left("mude", "müde" to 1600, "Mode" to 400), "nichts Häufiges in der Nähe")
         assertEquals(listOf("UN", "und"), left("un", "UN" to 1606, "und" to 567, from = Dictionary.TYPE_USER_HISTORY), "selbst gelernt")
+    }
+
+    @Test fun ein_grosser_Vorsprung_ist_eindeutig() {
+        fun clear(typed: String, vararg all: Pair<String, Int>, from: String = Dictionary.TYPE_MAIN) = Certainty.isClear(all.map { (word, score) ->
+            SuggestedWordInfo(word, "", score * 1000, SuggestedWordInfo.KIND_CORRECTION or SuggestedWordInfo.KIND_FLAG_APPROPRIATE_FOR_AUTO_CORRECTION, Dictionary.PhonyDictionary(from),
+                SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+        }, typed)
+        assertTrue(clear("gwsrern", "gestern" to 210, "Western" to 40))
+        assertTrue(clear("gwsrern", "gestern" to 210), "nichts anderes in Sicht")
+        assertTrue(clear("schnwk", "schnell" to 190, "schnelle" to 150, "schmal" to 10), "nur eine andere Form")
+        assertFalse(clear("gwsrern", "gestern" to 210, "Western" to 140))
+        assertFalse(clear("gw", "gern" to 210), "zu kurz")
+        assertFalse(clear("gwsrern", "gestern" to -150), "passt alles nicht")
+        assertFalse(clear("qpm", "Öl" to 210), "Buchstabensalat")
+        assertFalse(clear("tortillachips", "Tortilla Chips" to 210), "aus einem Wort werden nie zwei")
+        assertFalse(clear("gwsrern", "Gestern" to 210, from = Dictionary.TYPE_CONTACTS), "ein Name aus den Kontakten")
     }
 
     @Test fun vertauschte_Buchstaben_zaehlen_mehr() {

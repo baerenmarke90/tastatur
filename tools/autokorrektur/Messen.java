@@ -12,6 +12,7 @@ public class Messen {
     static final int W = 1080, H = 684, GW = 32, GH = 16, MAX = 48, RES = 18;
     static final List<Key> keys = new ArrayList<>();
     static long dict, prox, session;
+    static int[] pc;
 
     static void row(String s, double x, double w, int y) { for (char c : s.toCharArray()) { keys.add(new Key(c, (int) x + 6, y, (int) w - 12, 132)); x += w; } }
 
@@ -20,7 +21,7 @@ public class Messen {
         row("qwertzuiopü", 6, b / 11, 15); row("asdfghjklöä", 6, b / 11, 176); row("yxcvbnm", 6 + .15 * b, b * .1, 337);
         row(",", 6 + .15 * b, b * .1, 498); keys.add(new Key(' ', (int) (6 + .35 * b) + 6, 498, (int) (.4 * b) - 12, 132)); row(".", 6 + .75 * b, b * .1, 498);
         int cw = (W + GW - 1) / GW, ch = (H + GH - 1) / GH, common = 97; double t = (int) (common * 1.2);
-        int[] pc = new int[GW * GH * 16]; Arrays.fill(pc, -1);
+        pc = new int[GW * GH * 16]; Arrays.fill(pc, -1);
         for (int gy = 0; gy < GH; gy++) for (int gx = 0; gx < GW; gx++) { int n = 0, i = gy * GW + gx, cx = gx * cw + cw / 2, cy = gy * ch + ch / 2;
             for (Key k : keys) { int ex = Math.max(k.x, Math.min(cx, k.x + k.w)), ey = Math.max(k.y, Math.min(cy, k.y + k.h)); if ((cx - ex) * (cx - ex) + (cy - ey) * (cy - ey) < t * t && n < 16) pc[i * 16 + n++] = k.code; } }
         int n = keys.size(); int[] xs = new int[n], ys = new int[n], ws = new int[n], hs = new int[n], cs = new int[n];
@@ -61,19 +62,28 @@ public class Messen {
     static float norm(String a, Info i) { return BinaryDictionaryUtils.calcNormalizedScoreNative(a.codePoints().toArray(), i.word.codePoints().toArray(), i.score); }
     static int prob(String w) { return BinaryDictionary.getProbabilityNative(dict, w.codePoints().toArray()); }
 
-    static final float MUTIG = Float.parseFloat(System.getProperty("mutig", "0.188"));
+    static final float MUTIG = Float.parseFloat(System.getProperty("mutig", "0.1"));
     /** kurze Wörter brauchen einen besseren Treffer, außer bei jemandem, der Verbesserungen immer wieder selbst nachholt */
     static float kurzeGrenze(float c) { return c <= 0.6f ? 0.188f : 0.188f + (MUTIG - 0.188f) * Math.min(1, (c - 0.6f) / 0.19f); }
-    static final int VORSPRUNG = Integer.getInteger("vorsprung", 0), WERT = Integer.getInteger("wert", 0), LANG = Integer.getInteger("lang", 3);
+    static final boolean FORM = !"aus".equals(System.getProperty("form")), FERN = !"aus".equals(System.getProperty("fern"));
+    /** „ich turne“, „ich turn“: Die Form steht nicht im Wörterbuch, aber die Grundform */
+    static boolean verbform(String t) { return FORM && t.length() >= 4 && prob(t) < 0 && prob(Character.toUpperCase(t.charAt(0)) + t.substring(1)) < 0 && prob(t + (t.endsWith("e") ? "n" : "en")) >= 0; }
+    /** Ein Wort mit denselben Buchstaben, das hier so gut wie nie steht, gegen eins, das hier ständig steht */
+    static List<Info> abwegig(String typed, List<Info> l, String vor) { if (!FERN || paare == null || vor == null || l.isEmpty() || !paare.davor.containsKey(vor.toLowerCase()) || prob(typed) >= 0) return l; Info f = l.get(0); if (f.score < 850000 || f.word.equals(typed)) return l;
+        double hier = paare.anteil(f.word, vor, prob(f.word)); for (Info i : l) if (i.score < 850000 && i.score >= 450000 && prob(i.word) >= 0 && paare.anteil(i.word, vor, prob(i.word)) > 1000 * hier) { List<Info> r = new ArrayList<>(l); r.removeIf(q -> q.score >= 850000 && paare.anteil(q.word, vor, prob(q.word)) <= hier); return r; } return l; }
+    /** wie Typos.distance */
+    static int abstand(String a, String b) { int[][] d = new int[a.length() + 1][b.length() + 1]; for (int i = 0; i <= a.length(); i++) for (int j = 0; j <= b.length(); j++) { if (i == 0 || j == 0) { d[i][j] = i + j; continue; }
+        d[i][j] = Math.min(Math.min(d[i - 1][j], d[i][j - 1]) + 1, d[i - 1][j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1)); if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[a.length()][b.length()]; }
+    static final int VORSPRUNG = Integer.getInteger("vorsprung", 100), WERT = Integer.getInteger("wert", -100), LANG = Integer.getInteger("lang", 3);
     /** weit und breit kein zweites Wort, das ähnlich gut passt, und das getippte ist keins */
-    static boolean klar(String typed, Info first, List<Info> l) { if (VORSPRUNG == 0 || typed.length() < LANG || first.score < WERT * 1000 || prob(typed) >= 0) return false;
+    static boolean klar(String typed, Info first, List<Info> l) { if (VORSPRUNG == 0 || typed.length() < LANG || first.score < WERT * 1000 || prob(typed) >= 0 || first.word.contains(" ") || abstand(typed.toLowerCase(), first.word.toLowerCase()) > (typed.length() + 1) / 2) return false;
         for (Info i : l) if (!i.word.equalsIgnoreCase(first.word) && !i.word.equalsIgnoreCase(typed)) { String a = i.word.toLowerCase(), b = first.word.toLowerCase(); if (a.startsWith(b) || b.startsWith(a) && b.length() - a.length() <= 2) continue; return first.score - i.score >= VORSPRUNG * 1000; } return true; }
     /** wie Suggest.shouldBeAutoCorrected, ohne Gelerntes */
     static String write(String typed, List<Info> l0, float c) {
         List<Info> l = gewichten(umlaute(typed, l0), null);
         Info same = l.stream().filter(i -> i.word.equals(typed)).findFirst().orElse(null);
         Info first = l.stream().filter(i -> !i.word.equals(typed)).findFirst().orElse(null);
-        if (first == null || typed.length() < 2) return typed;
+        if (first == null || typed.length() < 2 || verbform(typed)) return typed;
         int limit = (int) ((1.14 - 0.2 * Math.pow(c + 0.47, 3.5)) * 900000);
         if (same != null && first.score <= limit) return typed;
         float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f && !(KURZ > 0 && prob(first.word) >= KURZ)) th = Math.max(th, kurzeGrenze(c));
