@@ -39,6 +39,7 @@ import android.view.inputmethod.InputMethodSubtype;
 import de.reiswienudel.tastatur.EmojiWords;
 import de.reiswienudel.tastatur.KeyboardShape;
 import de.reiswienudel.tastatur.TouchSpots;
+import de.reiswienudel.tastatur.TwoWords;
 import de.reiswienudel.tastatur.Typos;
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.compat.ConfigurationCompatKt;
@@ -1648,6 +1649,10 @@ public class LatinIME extends InputMethodService implements
     public void removeSuggestion(final String word) {
         // this writes the word to a file, so not in private fields
         if (mSettings.getCurrent().mIncognitoModeEnabled) return;
+        if (word.indexOf(' ') > 0) { // two words, both are fine on their own
+            TwoWords.block(this, word);
+            return;
+        }
         mDictionaryFacilitator.removeWord(word);
         Typos.forgetTarget(this, word);
     }

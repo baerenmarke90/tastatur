@@ -1,6 +1,6 @@
 # Android-Sicherung
 
-Seit Fassung 0.2.6 darf Android die Daten der Tastatur mitsichern. Dazu gehören auch die gelernten Wörter.
+Seit Fassung 0.2.6 darf Android die Daten der Tastatur mitsichern. Dazu gehören auch die gelernten Wörter und welche davon aufeinander folgen.
 
 | | Google-Sicherung | Umzug von Handy zu Handy |
 |---|---|---|
@@ -17,5 +17,5 @@ Seit Fassung 0.2.6 darf Android die Daten der Tastatur mitsichern. Dazu gehören
 ## Für spätere Store- und Datenschutztexte
 
 „Alles bleibt auf deinem Gerät“ stimmt nicht mehr ohne Einschränkung. Richtig ist: Die App hat keinen Zugriff auf das Internet. Android selbst kann
-Einstellungen, gelernte Wörter und Tippfehler in die Sicherung des Handys mitnehmen, zu Google nur verschlüsselt, und das lässt sich ausschalten.
+Einstellungen, gelernte Wörter samt ihrer Reihenfolge und Tippfehler in die Sicherung des Handys mitnehmen, zu Google nur verschlüsselt, und das lässt sich ausschalten.
 Diese Sicherung gehört auch in die Datenschutzerklärung und in die Angaben zur Datensicherheit bei Google Play.

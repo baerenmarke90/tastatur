@@ -603,6 +603,29 @@ class DeviceTest {
         }
     }
 
+    /** Eine feste Wendung und eine selbst geschriebene. Angetippt stehen beide Wörter da. */
+    @Test fun zwei_Woerter_auf_einmal() {
+        open("text")
+        "Vielen ".forEach { tap("$it") }
+        waitFor("Wendung, angeboten ${offered()}") { true.takeIf { "Dank für" in offered() } }
+        pick("Dank für")
+        assertText("Vielen Dank für", "text")
+        open("send")
+        repeat(3) { "wir backen heute kuchen ".forEach { tap("$it") } }
+        SystemClock.sleep(800)
+        open("search")
+        "wir backen ".forEach { tap("$it") }
+        waitFor("Gelerntes, angeboten ${offered()}") { offered().firstOrNull { it.equals("heute Kuchen", true) } }
+    }
+
+    private fun pick(words: String) {
+        tools.runOnMainSync {
+            val ime = KeyboardSwitcher::class.java.getDeclaredField("mLatinIME").apply { isAccessible = true }.get(KeyboardSwitcher.getInstance()) as LatinIME
+            val logic = LatinIME::class.java.getDeclaredField("mInputLogic").apply { isAccessible = true }.get(ime) as InputLogic
+            ime.pickSuggestionManually(logic.mSuggestedWords.let { all -> (0 until all.size()).map { all.getInfo(it) } }.first { it.mWord == words })
+        }
+    }
+
     @Test fun Emojis_ganz_loeschen() {
         open("text")
         val family = "👨‍👩‍👧‍👦"

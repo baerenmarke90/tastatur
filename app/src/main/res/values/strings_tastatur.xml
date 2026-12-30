@@ -44,7 +44,7 @@
     <string name="purpose_icons">Icons</string>
     <string name="purpose_emoji">Order and names of emojis</string>
     <string name="privacy_learned">Learned words</string>
-    <string name="privacy_learned_text">The keyboard notices the words you write, even if you wrote them only once. They help with suggestions. They are stored on this device. Android includes them in the backup of your phone, and only encrypted with your screen lock when it goes to Google. Turn this off with “Android backup”. They only go into a file if you create a backup yourself. The same goes for typos you keep correcting. Words you add to your personal dictionary are managed by Android. Turn this off or delete it under Autocorrect and suggestions.</string>
+    <string name="privacy_learned_text">The keyboard notices the words you write, even if you wrote them only once, and which ones follow each other. They help with suggestions. They are stored on this device. Android includes them in the backup of your phone, and only encrypted with your screen lock when it goes to Google. Turn this off with “Android backup”. They only go into a file if you create a backup yourself. The same goes for typos you keep correcting. Words you add to your personal dictionary are managed by Android. Turn this off or delete it under Autocorrect and suggestions.</string>
     <string name="privacy_passwords">Passwords</string>
     <string name="privacy_passwords_text">Nothing is learned in password fields and private windows. In password fields there are no suggestions, typed letters don’t light up, and the keyboard is black in screen recordings. You only see the choice while you hold a key. If the bar is visible, a lock shows that this applies.</string>
     <string name="purpose_aosp">Basis of the template</string>
@@ -81,7 +81,7 @@
     <string name="replacements_reset_text">This removes your own replacements and brings back the smileys the app came with.</string>
     <string name="spoken_password_field">Password field: nothing you type here is remembered</string>
     <string name="learned_title">Learned words</string>
-    <string name="learned_text">The keyboard has noticed these words while you were typing, to suggest them sooner. They are stored on this device and, if turned on, in the Android backup. The words you used last come first. Words you no longer use fade by themselves.</string>
+    <string name="learned_text">The keyboard has noticed these words while you were typing, to suggest them sooner, and which ones often follow each other. If you delete a word, that is gone too. They are stored on this device and, if turned on, in the Android backup. The words you used last come first. Words you no longer use fade by themselves.</string>
     <string name="learned_none">Nothing learned yet</string>
     <string name="learned_search">Search</string>
     <string name="learned_forget">Forget “%s”</string>
@@ -99,6 +99,8 @@
     <string name="contacts_title">Names from contacts</string>
     <string name="contacts_text">Suggests first and last names while typing. Only the name shown in your contacts is read. If there is a number or mail address instead, it is skipped. The keyboard does not learn the names, does not back them up and deletes them when you turn this off. Names that are also common words, like “Cook” or “Brown”, are learned like any other word. Android asks for permission first.</string>
     <string name="contacts_denied">Without the permission the keyboard cannot read any names. You can allow it in Android’s settings under Apps, Permissions.</string>
+    <string name="two_words_title">Two words at once</string>
+    <string name="two_words_sub">Suggests set phrases and what you often write as a whole, like “you very” after “Thank”</string>
     <string name="apps_title">Names of your apps</string>
     <string name="apps_text">Suggests the names of your installed apps while typing. For this, the keyboard reads which apps you can start. The names stay on the device and are deleted when you turn this off. If you type one yourself, it is learned like any other word.</string>
     <string name="page_typing">Autocorrect and suggestions</string>

@@ -74,7 +74,7 @@ object Look {
     /** Ein Hinweis, der Aufmerksamkeit braucht, aber kein Fehler ist. */
     fun warning(dark: Boolean) = if (dark) Color(0xFFFFB95C) else Color(0xFF8A5100)
 
-    /** Ab Android 12 die Farben des Geräts, sonst die eigenen. */
+    /** Das Farbschema der Einstellungen. Unsere eigenen Farben sieht nur, wer Android 11 oder älter hat, danach richtet es sich nach dem Hintergrundbild. */
     fun colors(context: Context, isDark: Boolean): ColorScheme = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         isDark -> dark
@@ -82,7 +82,7 @@ object Look {
     }
 }
 
-/** Material 3 Expressive: Was sich bewegt, federt. Sind Animationen am Gerät aus, springt alles sofort um. */
+/** Material 3 Expressive: Bewegungen federn. Wer sie in Android abschaltet, sieht auch hier keine. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =

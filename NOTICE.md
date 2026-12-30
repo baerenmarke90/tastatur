@@ -41,7 +41,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Verweise** auf Seiten der Vorlage und auf Wörterbücher zum Herunterladen sind entfernt.
 - **Bau:** Android 10 oder neuer, Bau-Werkzeuge und Bibliotheken in eigenen Fassungen.
 
-**30.12.2026, Fassungen 0.2.1 bis 0.2.10**
+**30.12.2026, Fassungen 0.2.1 bis 0.2.11**
 
 - **Nach dem Senden:** Startet eine App ihr Textfeld neu, übernimmt die Tastatur den Text, den die App mitschickt, statt mehrmals nachzufragen und jedes Mal zu warten
   (`RichInputConnection.takeOverText`). Eine Anfrage nach der Cursorposition, deren Antwort niemand las, ist entfernt.
@@ -50,7 +50,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Autokorrektur:** ab Werk stärker, und sie arbeitet auch in einzeiligen Feldern, außer bei Suche, Namen und Adressen.
 - **Leertaste halten:** bewegt den Cursor in alle Richtungen, statt die Tastaturauswahl zu öffnen. Die steht jetzt im Tastatur-Menü der Leiste, neben den Formen.
 - **Zurückwischen:** In den Einstellungen folgt die Seite dem Finger.
-- **Wischen (nur auf dem Zweig `wischen`):** Wörter lassen sich über die Buchstaben wischen. Die Erkennung stammt aus CleverKeys (GPL-3.0, Commit `8bd2cb2f`), die Dateien liegen
+- **Wischen:** Wörter lassen sich über die Buchstaben wischen. Die Erkennung stammt aus CleverKeys (GPL-3.0, Commit `8bd2cb2f`), die Dateien liegen
   unter `tribixbite/cleverkeys/swipe` und sind bis auf die im Kopf genannten Stellen unverändert. Angebunden in `Glide.kt`, die Wörter kommen aus unseren Wörterbüchern.
 - **Tippfehler lernen:** Was man zweimal gleich verbessert, verbessert die Tastatur dann selbst, zurückgenommene Korrekturen lässt sie sein. Bei mehreren Verbesserungen gilt die häufigste, Neueres zählt mehr (`Typos.kt`, `TyposScreen.kt`, eingehängt in `InputLogic.java` und `Suggest.kt`). „Aus deinem Schreiben lernen“ auszuschalten macht nur Pause, gelöscht wird auf den eigenen Seiten.
 - **Anpassen:** Die Stärke der Autokorrektur richtet sich danach, was man zurücknimmt oder von Hand nachholt (`CorrectionStrength.kt`, eingehängt in `InputLogic.java`, `Suggest.kt` und
@@ -62,6 +62,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Zeichen beim Gedrückthalten:** Die Blase sitzt mittig über der Taste und ist so breit wie sie (`PopupKeysKeyboard.java`, `KeyPreviewChoreographer.java`, `KeyPreviewDrawParams.java`). Was eine eigene Taste hat, steht ab Werk nicht noch einmal da, darum haben u und o die Ziffern.
 - **Namen der Apps** als Vorschläge: am 29.12.2026 entfernt, seit dem 30.12.2026 wieder da, mit Schalter und ab Werk aus. Sie werden nie von selbst eingesetzt und beim Ausschalten gelöscht (`AppsBinaryDictionary.java`, `AppNames.kt`).
 - **Lieber keine Verbesserung als eine falsche:** Passt ein zweites Wort fast genauso gut, bleibt das getippte stehen. Getippte Umlaute zählen (`Certainty.kt`).
+- **Zwei Wörter auf einmal:** aus dem, was man selbst öfter schreibt, und aus festen Wendungen (`TwoWords.kt`, `Phrases.kt`). Abschaltbar.
 - **Weitere Apps:** eine Seite mit Verweisen auf die anderen Apps von Reis wie Nudel im Play Store (`OurApps.kt`).
 - **Wörterbuch Englisch (USA):** wieder das unveränderte aus Android, ohne die Ergänzungen von OpenBoard.
 - **Querformat:** Eine Kamera in der oberen Hälfte des Bildschirms macht die Tastatur nicht mehr schmaler (`ResourceUtils.java`).

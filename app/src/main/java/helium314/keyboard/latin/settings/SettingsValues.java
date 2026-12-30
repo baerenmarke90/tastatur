@@ -20,6 +20,7 @@ import androidx.core.util.TypedValueCompat;
 
 import de.reiswienudel.tastatur.CorrectionStrength;
 import de.reiswienudel.tastatur.TouchSpots;
+import de.reiswienudel.tastatur.TwoWords;
 import helium314.keyboard.compat.ConfigurationCompatKt;
 import helium314.keyboard.compat.IsLockedCompatKt;
 import helium314.keyboard.keyboard.KeyboardActionListener;
@@ -106,6 +107,7 @@ public class SettingsValues {
     public final List<String> mPopupKeyOrder;
     public final List<String> mPopupKeyHintOrder;
     public final List<Locale> mSecondaryLocales;
+    public final boolean mSuggestTwoWords;
     public final boolean mBigramPredictionEnabled;// Use bigrams to predict the next word when there is no input for it yet
     public final boolean mSuggestPunctuation;
     public final boolean mCenterSuggestionTextToEnter;
@@ -253,6 +255,7 @@ public class SettingsValues {
         mAutoCorrectShortcuts = prefs.getBoolean(Settings.PREF_AUTOCORRECT_SHORTCUTS, Defaults.PREF_AUTOCORRECT_SHORTCUTS);
         mBackspaceRevertsAutocorrect = prefs.getBoolean(Settings.PREF_BACKSPACE_REVERTS_AUTOCORRECT, Defaults.PREF_BACKSPACE_REVERTS_AUTOCORRECT);
         mBigramPredictionEnabled = prefs.getBoolean(Settings.PREF_BIGRAM_PREDICTIONS, Defaults.PREF_BIGRAM_PREDICTIONS);
+        mSuggestTwoWords = mBigramPredictionEnabled && prefs.getBoolean(TwoWords.ON, TwoWords.ON_BY_DEFAULT);
         mSuggestPunctuation = prefs.getBoolean(Settings.PREF_SUGGEST_PUNCTUATION, Defaults.PREF_SUGGEST_PUNCTUATION);
         mSuggestClipboardContent = prefs.getBoolean(Settings.PREF_SUGGEST_CLIPBOARD_CONTENT, Defaults.PREF_SUGGEST_CLIPBOARD_CONTENT);
         mDoubleSpacePeriodTimeout = 1100; // ms

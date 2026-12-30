@@ -15,7 +15,7 @@ public class Messen {
 
     static void row(String s, double x, double w, int y) { for (char c : s.toCharArray()) { keys.add(new Key(c, (int) x + 6, y, (int) w - 12, 132)); x += w; } }
 
-    static void setup(String path) throws Exception {
+    public static void setup(String path) throws Exception {
         double b = 1068;
         row("qwertzuiopü", 6, b / 11, 15); row("asdfghjklöä", 6, b / 11, 176); row("yxcvbnm", 6 + .15 * b, b * .1, 337);
         row(",", 6 + .15 * b, b * .1, 498); keys.add(new Key(' ', (int) (6 + .35 * b) + 6, 498, (int) (.4 * b) - 12, 132)); row(".", 6 + .75 * b, b * .1, 498);

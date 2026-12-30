@@ -11,7 +11,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.unit.IntOffset
 
-/** Seitenwechsel: Die neue Seite kommt von rechts, zurück geht sie dorthin. Sind Animationen am Gerät aus, springt alles sofort um. */
+/** Seitenwechsel: Die neue Seite kommt von rechts, zurück geht sie dorthin. Ohne Animationen in Android wechselt sie auf einen Schlag. */
 object PageMotion {
     private val slide = tween<IntOffset>(Look.PAGE)
     private val fade = tween<Float>(Look.PAGE)

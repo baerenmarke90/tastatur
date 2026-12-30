@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import de.reiswienudel.tastatur.CorrectionStrength
 import de.reiswienudel.tastatur.TouchSpots
+import de.reiswienudel.tastatur.TwoWords
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.dictionary.AppsBinaryDictionary
@@ -165,6 +166,9 @@ fun createCorrectionSettings(context: Context) = listOf(
         R.string.use_personalized_dicts, R.string.use_personalized_dicts_summary
     ) {
         SwitchPreference(it, Defaults.PREF_KEY_USE_PERSONALIZED_DICTS)
+    },
+    Setting(context, TwoWords.ON, R.string.two_words_title, R.string.two_words_sub) {
+        SwitchPreference(it, TwoWords.ON_BY_DEFAULT)
     },
     Setting(context, Settings.PREF_USE_CONTACTS, R.string.contacts_title, R.string.contacts_text) { setting ->
         val prefs = LocalContext.current.prefs()

@@ -44,7 +44,7 @@
     <string name="purpose_icons">Symbole</string>
     <string name="purpose_emoji">Reihenfolge und Namen der Emojis</string>
     <string name="privacy_learned">Gelernte Wörter</string>
-    <string name="privacy_learned_text">Die Tastatur merkt sich Wörter, die du schreibst, auch wenn es nur einmal war. Sie helfen bei den Vorschlägen. Sie liegen auf diesem Gerät. Android nimmt sie in die Sicherung deines Handys mit, zu Google nur verschlüsselt mit deiner Bildschirmsperre. Das schaltest du mit „Android-Sicherung“ aus. In eine Datei kommen sie nur, wenn du selbst eine Sicherung anlegst. Dasselbe gilt für Tippfehler, die du immer wieder verbesserst. Deine „Eigenen Wörter“ verwaltet Android. Abschalten und löschen kannst du das unter „Autokorrektur und Vorschläge“.</string>
+    <string name="privacy_learned_text">Die Tastatur merkt sich Wörter, die du schreibst, auch wenn es nur einmal war, und welche davon aufeinander folgen. Sie helfen bei den Vorschlägen. Sie liegen auf diesem Gerät. Android nimmt sie in die Sicherung deines Handys mit, zu Google nur verschlüsselt mit deiner Bildschirmsperre. Das schaltest du mit „Android-Sicherung“ aus. In eine Datei kommen sie nur, wenn du selbst eine Sicherung anlegst. Dasselbe gilt für Tippfehler, die du immer wieder verbesserst. Deine „Eigenen Wörter“ verwaltet Android. Abschalten und löschen kannst du das unter „Autokorrektur und Vorschläge“.</string>
     <string name="privacy_passwords">Passwörter</string>
     <string name="privacy_passwords_text">In Passwortfeldern und privaten Fenstern wird nichts gelernt. In Passwortfeldern gibt es keine Vorschläge, getippte Buchstaben leuchten nicht auf, und in Bildschirmaufnahmen ist die Tastatur schwarz. Nur wenn du eine Taste gedrückt hältst, siehst du die Auswahl. Ist die Leiste sichtbar, zeigt darin ein Schloss, dass das gilt.</string>
     <string name="purpose_aosp">Grundlage der Vorlage</string>
@@ -80,7 +80,7 @@
     <string name="replacements_reset_text">Deine eigenen Ersetzungen gehen verloren, und die mitgelieferten Smileys sind wieder da.</string>
     <string name="spoken_password_field">Passwortfeld: Nichts, was du hier tippst, merkt sich die Tastatur</string>
     <string name="learned_title">Gelernte Wörter</string>
-    <string name="learned_text">Diese Wörter hat sich die Tastatur beim Tippen gemerkt, um sie eher vorzuschlagen. Sie liegen auf diesem Gerät und, wenn sie eingeschaltet ist, in der Android-Sicherung. Zuletzt benutzte stehen oben. Lange nicht benutzte verblassen von selbst.</string>
+    <string name="learned_text">Diese Wörter hat sich die Tastatur beim Tippen gemerkt, um sie eher vorzuschlagen, dazu, welche oft aufeinander folgen. Vergisst du ein Wort, ist auch das weg. Sie liegen auf diesem Gerät und, wenn sie eingeschaltet ist, in der Android-Sicherung. Zuletzt benutzte stehen oben. Lange nicht benutzte verblassen von selbst.</string>
     <string name="learned_none">Noch nichts gelernt</string>
     <string name="learned_search">Suchen</string>
     <string name="learned_forget">„%s“ vergessen</string>
@@ -98,6 +98,8 @@
     <string name="contacts_title">Namen aus den Kontakten</string>
     <string name="contacts_text">Schlägt beim Tippen Vor- und Nachnamen vor. Gelesen wird nur der Name, der in deinen Kontakten steht. Steht dort stattdessen eine Nummer oder Mailadresse, wird sie übergangen. Die Tastatur lernt die Namen nicht, sichert sie nicht und löscht sie, sobald du das ausschaltest. Namen, die auch gewöhnliche Wörter sind, etwa „Koch“ oder „Ernst“, lernt sie wie jedes andere Wort. Android fragt dich vorher um Erlaubnis.</string>
     <string name="contacts_denied">Ohne die Erlaubnis kann die Tastatur keine Namen lesen. Du kannst sie in den Android-Einstellungen unter Apps, Berechtigungen geben.</string>
+    <string name="two_words_title">Zwei Wörter auf einmal</string>
+    <string name="two_words_sub">Schlägt feste Wendungen und was du oft schreibst als Ganzes vor, etwa „Dank für“ nach „Vielen“</string>
     <string name="apps_title">Namen deiner Apps</string>
     <string name="apps_text">Schlägt beim Tippen die Namen deiner installierten Apps vor. Dafür liest die Tastatur, welche Apps du starten kannst. Die Namen bleiben auf dem Gerät und werden gelöscht, sobald du das ausschaltest. Schreibst du selbst einen, lernt sie ihn wie jedes andere Wort.</string>
     <string name="page_typing">Autokorrektur und Vorschläge</string>

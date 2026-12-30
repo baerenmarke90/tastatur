@@ -1,6 +1,6 @@
 buildscript {
     dependencies {
-        // AGP 9 bringt Kotlin mit; so heben wir es auf die Version aus dem Katalog.
+        // Ohne diese Zeile gilt die Kotlin-Fassung, die im Android-Plugin steckt, statt der aus libs.versions.toml.
         classpath(libs.kotlin.gradle.plugin)
     }
 }

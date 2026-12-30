@@ -36,11 +36,13 @@ object LearnedWords {
     /** Auch die Tippfehler, die zu diesem Wort verbessert wurden, sonst käme es darüber wieder herein. */
     suspend fun forget(context: Context, word: LearnedWord) = suspendCoroutine { next ->
         Typos.forgetTarget(context, word.word)
+        TwoWords.forget(context, word.word)
         dictionary(context, word.locale).forgetWord(word.word) { next.resume(Unit) }
     }
 
     fun forgetAll(context: Context) {
         Typos.forgetTarget(context, null)
+        TwoWords.forget(context, null)
         locales(context).forEach { dictionary(context, it).clear() }
     }
 }

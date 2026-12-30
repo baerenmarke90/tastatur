@@ -18,7 +18,7 @@ P
 cd $jni
 for f in *.cpp $(find src -name '*.cpp'); do o=$aus/o/${f//\//_}.o; [ $o -nt $f ] || echo "$f $o"; done | xargs -P 2 -L1 sh -c '[ -z "$0" ] || [ "$0" = sh ] || clang++ -std=c++17 -O2 -w -fPIC -Isrc -I. -I'$jdk'/include -I'$jdk'/include/darwin -c $0 -o $1'
 clang++ -dynamiclib -o $aus/lib.dylib $aus/o/*.o
-$jdk/bin/javac -d $aus/klassen $hier/Messen.java $(find $aus/java -name '*.java')
+$jdk/bin/javac -d $aus/klassen $hier/*.java $(find $aus/java -name '*.java')
 m() { $jdk/bin/java -Xmx300m -XX:+UseSerialGC -Drand=0.25 -Dstreu=0.18 -cp $aus/klassen Messen $aus/lib.dylib $repo/app/src/main/assets/dicts/main_de.dict "$@" }
 [ $# = 0 ] || m - 0.6 "$@" | cut -c1-120
 m $hier/pruefen.tsv 0.6 | tee $aus/ergebnis.txt; m $hier/bleiben.tsv 0.6 | tee -a $aus/ergebnis.txt

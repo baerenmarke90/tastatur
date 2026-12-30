@@ -25,6 +25,7 @@ import helium314.keyboard.latin.common.StringUtils
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_AUTO_CORRECT_USING_NON_WHITE_LISTED_SUGGESTION
 import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_REMOVE_PREVIOUSLY_REJECTED_SUGGESTION
+import de.reiswienudel.tastatur.TwoWords
 import de.reiswienudel.tastatur.Typos
 import helium314.keyboard.latin.dictionary.Dictionary
 import helium314.keyboard.latin.settings.Settings
@@ -152,6 +153,11 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         }
         if (Settings.getValues().mSuggestEmojis && !resultsArePredictions) {
             addEmojis(EmojiWords.get(mDictionaryFacilitator.mainLocale.language)?.forWord(typedWordString).orEmpty(), suggestionsContainer)
+        }
+        if (resultsArePredictions && Settings.getValues().mSuggestTwoWords) {
+            TwoWords.add(suggestionsContainer, suggestionResults, ngramContext, mDictionaryFacilitator.mainLocale, Settings.getValues().mUsePersonalizedDicts) {
+                getNextWordSuggestions(it, keyboard, inputStyleIfNotPrediction, settingsValuesForSuggestion)
+            }
         }
         val suggestionsList = if (SuggestionStripView.DEBUG_SUGGESTIONS && suggestionsContainer.isNotEmpty())
                 getSuggestionsInfoListWithDebugInfo(capitalizedTypedWord, suggestionsContainer)
