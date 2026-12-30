@@ -19,7 +19,14 @@ cd $jni
 for f in *.cpp $(find src -name '*.cpp'); do o=$aus/o/${f//\//_}.o; [ $o -nt $f ] || echo "$f $o"; done | xargs -P 2 -L1 sh -c '[ -z "$0" ] || [ "$0" = sh ] || clang++ -std=c++17 -O2 -w -fPIC -Isrc -I. -I'$jdk'/include -I'$jdk'/include/darwin -c $0 -o $1'
 clang++ -dynamiclib -o $aus/lib.dylib $aus/o/*.o
 $jdk/bin/javac -d $aus/klassen $hier/*.java $(find $aus/java -name '*.java')
-m() { $jdk/bin/java -Xmx300m -XX:+UseSerialGC -Drand=0.25 -Dstreu=0.18 -cp $aus/klassen Messen $aus/lib.dylib $repo/app/src/main/assets/dicts/main_de.dict "$@" }
+m() { $jdk/bin/java -Xmx300m -XX:+UseSerialGC -Drand=0.25 -Dstreu=0.18 -Dpaare=$repo/app/src/main/assets/word_pairs/de.bin -cp $aus/klassen Messen $aus/lib.dylib $repo/app/src/main/assets/dicts/main_de.dict "$@" }
 [ $# = 0 ] || m - 0.6 "$@" | cut -c1-120
 m $hier/pruefen.tsv 0.6 | tee $aus/ergebnis.txt; m $hier/bleiben.tsv 0.6 | tee -a $aus/ergebnis.txt
 awk '/^(tausch|nachbar|fehlt|doppelt|zuviel):/{gsub(",","");r+=$3;s+=$6;f+=$8}/^richtig:/{gsub(",","");k=$6+$8;n=$3+k}END{printf "\nTippfehler richtig verbessert %.1f %%, falsch verbessert %.1f %%, richtige Wörter kaputt %d von %d\n",100*r/(r+s+f),100*f/(r+s+f),k,n}' $aus/ergebnis.txt
+# ganze Sätze mit ungenauen Fingern und dem Wort davor, wie man im Chat schreibt
+python3 - $repo $aus <<'P'
+import re,sys
+open(sys.argv[2]+'/frei.txt','w').write(re.search(r'GERMAN = """(.*?)"""',open(sys.argv[1]+'/app/src/main/java/de/reiswienudel/tastatur/Colloquial.kt').read(),re.S)[1])
+P
+cat $hier/saetze.txt $hier/alltag.txt > $aus/alle.txt
+$jdk/bin/java -Xmx400m -XX:+UseSerialGC -Dpaare=$repo/app/src/main/assets/word_pairs/de.bin -cp $aus/klassen Saetze $aus/lib.dylib $repo/app/src/main/assets/dicts/main_de.dict $aus/alle.txt $aus/frei.txt 0.6 0.2 0.008 2

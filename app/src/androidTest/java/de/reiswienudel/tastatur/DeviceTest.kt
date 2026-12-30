@@ -668,6 +668,20 @@ class DeviceTest {
     }
 
     /** Dreher und ss statt ß werden verbessert, aber wo ss richtig ist, bleibt es. */
+    /** Das Wort davor entscheidet: „das wetter“ wird groß, „wir essen“ bleibt klein. */
+    @Test fun Hauptwoerter_gross_wenn_es_passt() {
+        open("send")
+        SystemClock.sleep(1500) // die Wortpaare laden beim ersten Mal
+        "das wetter ".forEach { tap("$it") }
+        assertText("das Wetter ", "send")
+        open("send") // in Suchfeldern verbessert die Tastatur nicht von selbst
+        "wir gehen nach hause ".forEach { tap("$it") }
+        assertText("wir gehen nach Hause ", "send")
+        open("send")
+        "wir essen gut ".forEach { tap("$it") }
+        assertText("wir essen gut ", "send")
+    }
+
     @Test fun Buchstabendreher_und_scharfes_S() {
         listOf("bsit" to "bist", "gross" to "groß", "heiss" to "heiß", "nihct" to "nicht", "dass" to "dass", "muss" to "muss", "wusste" to "wusste", "gehts" to "gehts", "bistdu" to "bist du", "würfde" to "würde", "sorry" to "sorry", "diessen" to "diessen").forEach { (typed, expected) ->
             open("send")

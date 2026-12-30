@@ -29,6 +29,7 @@ Nur das Logo von HeliBoard. **Nicht enthalten**, es ist durch ein eigenes Symbol
 | Bestandteil | Lizenz | Wo |
 |---|---|---|
 | Wörterbuch Deutsch | CC BY 4.0, Universität Leipzig (Wortschatz) | `assets/dicts/main_de.dict`, unverändert von codeberg.org/Helium314/aosp-dictionaries, Commit `ff0cd52be8d9`, Fassung 18 vom 26.09.2023, 10.741.643 Bytes, SHA-256 `14e94e229ba51fce0f40cab8a7dcfec4085c183712898f8a14d2016478ff6d1b`. Die Nennung steht in der App unter „Lizenzen“ |
+| Häufigkeit von Wörtern und Wortpaaren, Deutsch | CC BY 2.0 FR, Tatoeba und seine Beitragenden | `assets/word_pairs/de.bin`, von `tools/autokorrektur/paare.py` gezählt in `deu_sentences.tsv.bz2` von downloads.tatoeba.org, Stand 26.12.2026, SHA-256 `dc56c411041fed2d56e3e98e203818da32906f76e1bb102c7236acc1bcd2c294`. Es sind nur Anzahlen darin, keine Sätze. |
 | Emojis, Auswahl und Reihenfolge | Unicode-3.0 | `assets/emoji/*.txt`, von HeliBoard aus den Unicode-Daten 17.0 erzeugt |
 | Namen und Wörter zu den Emojis, Deutsch und Englisch | Unicode-3.0 | `assets/emoji_words/*.txt`, von `tools/emoji_woerter.py` aus CLDR 49.1 erzeugt (github.com/unicode-org/cldr, `release-49-1`, `common/annotations` und `annotationsDerived`). Nichts von Signal |
 | Muster zum Erkennen von Emojis | MIT | `latin/common/Emoji.kt`, nach mathiasbynens/emoji-test-regex-pattern |

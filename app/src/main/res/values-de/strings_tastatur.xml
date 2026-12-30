@@ -144,6 +144,7 @@
     <string name="android_backup_sub">Einstellungen und Gelerntes in der Sicherung deines Handys, zu Google nur verschlüsselt</string>
     <string name="other_keyboard">Andere Tastatur</string>
     <string name="part_glide">Wischen</string>
+    <string name="purpose_pairs">Wie oft Wörter aufeinander folgen</string>
     <string name="purpose_glide">Erkennt gewischte Wörter</string>
     <string name="typos_title">Deine Tippfehler</string>
     <string name="typos_sub">Was du immer wieder selbst verbesserst</string>

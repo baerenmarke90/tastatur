@@ -145,6 +145,7 @@
     <string name="android_backup_sub">Settings and learned words in your phone’s backup, only encrypted to Google</string>
     <string name="other_keyboard">Other keyboard</string>
     <string name="part_glide">Swipe typing</string>
+    <string name="purpose_pairs">How often words follow each other</string>
     <string name="purpose_glide">Recognizes swiped words</string>
     <string name="typos_title">Your typos</string>
     <string name="typos_sub">What you keep correcting yourself</string>

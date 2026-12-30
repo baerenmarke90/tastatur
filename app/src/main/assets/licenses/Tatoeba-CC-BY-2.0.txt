@@ -1,0 +1,8 @@
+This app contains counts of words and of pairs of words. They were counted in the German sentences of Tatoeba (https://tatoeba.org), as of 2026-12-26.
+
+The sentences were written by the contributors of Tatoeba and are available under the Creative Commons Attribution 2.0 France license (CC BY 2.0 FR). A part of them is also available under CC0 1.0.
+
+Changes: only the counts are included, no sentences. The names Tom, Maria, Mary and Johannes were left out, and so were rare words and pairs.
+
+The license: https://creativecommons.org/licenses/by/2.0/fr/deed.en
+Its full text: https://creativecommons.org/licenses/by/2.0/fr/legalcode

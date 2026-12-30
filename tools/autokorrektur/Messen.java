@@ -61,16 +61,23 @@ public class Messen {
     static float norm(String a, Info i) { return BinaryDictionaryUtils.calcNormalizedScoreNative(a.codePoints().toArray(), i.word.codePoints().toArray(), i.score); }
     static int prob(String w) { return BinaryDictionary.getProbabilityNative(dict, w.codePoints().toArray()); }
 
+    static final float MUTIG = Float.parseFloat(System.getProperty("mutig", "0.188"));
+    /** kurze Wörter brauchen einen besseren Treffer, außer bei jemandem, der Verbesserungen immer wieder selbst nachholt */
+    static float kurzeGrenze(float c) { return c <= 0.6f ? 0.188f : 0.188f + (MUTIG - 0.188f) * Math.min(1, (c - 0.6f) / 0.19f); }
+    static final int VORSPRUNG = Integer.getInteger("vorsprung", 0), WERT = Integer.getInteger("wert", 0), LANG = Integer.getInteger("lang", 3);
+    /** weit und breit kein zweites Wort, das ähnlich gut passt, und das getippte ist keins */
+    static boolean klar(String typed, Info first, List<Info> l) { if (VORSPRUNG == 0 || typed.length() < LANG || first.score < WERT * 1000 || prob(typed) >= 0) return false;
+        for (Info i : l) if (!i.word.equalsIgnoreCase(first.word) && !i.word.equalsIgnoreCase(typed)) { String a = i.word.toLowerCase(), b = first.word.toLowerCase(); if (a.startsWith(b) || b.startsWith(a) && b.length() - a.length() <= 2) continue; return first.score - i.score >= VORSPRUNG * 1000; } return true; }
     /** wie Suggest.shouldBeAutoCorrected, ohne Gelerntes */
     static String write(String typed, List<Info> l0, float c) {
-        List<Info> l = umlaute(typed, l0);
+        List<Info> l = gewichten(umlaute(typed, l0), null);
         Info same = l.stream().filter(i -> i.word.equals(typed)).findFirst().orElse(null);
         Info first = l.stream().filter(i -> !i.word.equals(typed)).findFirst().orElse(null);
         if (first == null || typed.length() < 2) return typed;
         int limit = (int) ((1.14 - 0.2 * Math.pow(c + 0.47, 3.5)) * 900000);
         if (same != null && first.score <= limit) return typed;
-        float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f && !(KURZ > 0 && prob(first.word) >= KURZ)) th = Math.max(th, 0.188f);
-        if (!first.ok() || norm(typed, first) < th || first.word.length() > typed.length() + 2) return typed;
+        float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f && !(KURZ > 0 && prob(first.word) >= KURZ)) th = Math.max(th, kurzeGrenze(c));
+        if (!first.ok() || norm(typed, first) < th && !klar(typed, first, l) || first.word.length() > typed.length() + 2) return typed;
         if (first.word.length() > 12 && first.word.contains(" ")) return typed;
         if (same != null && same.score > limit) return typed;
         // ein seltenes Wort, das nur durch ss oder fehlende Umlaute passt, gegen ein gutes anderes
@@ -97,13 +104,16 @@ public class Messen {
     static List<Info> exoten(String typed, List<Info> l) { if (EXOT == 0 || typed.length() > 4) return l; Info f = l.isEmpty() ? null : l.get(0); if (f == null || f.score < 1000000 || f.word.equals(typed) || prob(f.word) > EXOT || l.stream().anyMatch(i -> i.word.equals(typed))) return l;
         if (l.stream().noneMatch(i -> i.score < 1000000 && i.score >= NAH * 1000 && prob(i.word) >= OFT)) return l; List<Info> r = new ArrayList<>(l); r.removeIf(i -> i.score >= 1000000 && prob(i.word) <= EXOT); return r; }
     static List<Info> umlaute(String typed, List<Info> l1) { List<Info> l = exoten(typed, l1), r = new ArrayList<>(); for (Info i : l) r.add(new Info(i.word, i.score - abzug(typed, i) + (i.score < 1000000 && dreher(typed.toLowerCase(), i.word.toLowerCase()) ? DREH * 1000 : 0), i.kind)); r.sort((a, b) -> Integer.compare(b.score, a.score)); return r; }
+    static Paare paare; static final int EINZELN = Integer.getInteger("einzeln", 50000);
+    /** wie Certainty.weighPairs. Ein einzelnes Wort hat keins davor, dann zählt nur die Alltagssprache. */
+    static List<Info> gewichten(List<Info> l, String vor) { if (paare == null) return l; List<Info> r = new ArrayList<>(); for (Info i : l) r.add(new Info(i.word, i.score + (int) (EINZELN * paare.mehr(i.word, vor, prob(i.word))), i.kind)); r.sort((a, b) -> Integer.compare(b.score, a.score)); return r; }
 
     static final double KNAPP = Double.parseDouble(System.getProperty("knapp", "30"));
 
     static String top(String t, List<Info> l, int n) { StringBuilder b = new StringBuilder(); for (Info i : l.subList(0, Math.min(n, l.size()))) b.append(String.format(Locale.ROOT, " %s(%d %.2f p%d%s)", i.word, i.score / 1000, norm(t, i), prob(i.word), i.ok() ? "" : " x")); return b.toString(); }
 
     public static void main(String[] a) throws Exception {
-        System.load(a[0]); setup(a[1]); float c = Float.parseFloat(a[3]);
+        System.load(a[0]); setup(a[1]); if (System.getProperty("paare") != null) paare = new Paare(System.getProperty("paare")); float c = Float.parseFloat(a[3]);
         for (int i = 4; i < a.length; i++) { var l = suggest(a[i]); System.out.println(a[i] + " → " + write(a[i], l, c) + "   |" + top(a[i], l, 6)); }
         if (a[2].equals("-")) return;
         Map<String, int[]> r = new TreeMap<>(); boolean detail = System.getProperty("zeig") != null;

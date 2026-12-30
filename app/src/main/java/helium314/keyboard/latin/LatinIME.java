@@ -37,6 +37,7 @@ import android.view.inputmethod.InlineSuggestionsResponse;
 import android.view.inputmethod.InputMethodSubtype;
 
 import de.reiswienudel.tastatur.EmojiWords;
+import de.reiswienudel.tastatur.WordPairs;
 import de.reiswienudel.tastatur.KeyboardShape;
 import de.reiswienudel.tastatur.TouchSpots;
 import de.reiswienudel.tastatur.TwoWords;
@@ -615,6 +616,7 @@ public class LatinIME extends InputMethodService implements
         mInputLogic.mSuggest.clearNextWordSuggestionsCache();
         mInputLogic.updateEmojiDictionary(locale);
         if (currentSettingsValues.mSuggestEmojis || currentSettingsValues.mShowEmojiDescriptions) EmojiWords.prepare(this, locale.getLanguage());
+        if (currentSettingsValues.mAutoCorrectEnabled || currentSettingsValues.mSuggestionsEnabled) WordPairs.prepare(this, locale.getLanguage());
         mStatsUtilsManager.onLoadSettings(this, currentSettingsValues);
     }
 

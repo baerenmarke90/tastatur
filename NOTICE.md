@@ -62,6 +62,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Zeichen beim Gedrückthalten:** Die Blase sitzt mittig über der Taste und ist so breit wie sie (`PopupKeysKeyboard.java`, `KeyPreviewChoreographer.java`, `KeyPreviewDrawParams.java`). Was eine eigene Taste hat, steht ab Werk nicht noch einmal da, darum haben u und o die Ziffern.
 - **Namen der Apps** als Vorschläge: am 29.12.2026 entfernt, seit dem 30.12.2026 wieder da, mit Schalter und ab Werk aus. Sie werden nie von selbst eingesetzt und beim Ausschalten gelöscht (`AppsBinaryDictionary.java`, `AppNames.kt`).
 - **Kurze Wörter:** Seltene Kürzel und Exoten („UN“, „mA“) verdrängen kein häufiges Wort mehr, und vertauschte Buchstaben zählen mehr (`Certainty.kt`).
+- **Zusammenhang:** Die Autokorrektur berücksichtigt das Wort davor und die Alltagssprache, und Hauptwörter schreibt sie danach groß (`WordPairs.kt`, `Certainty.weighPairs`, eingehängt in `Suggest.kt` und `LatinIME.java`).
 - **Tippprotokoll:** nur in Testfassungen und ab Werk aus. Es bleibt auf dem Gerät und verfällt nach sieben Tagen (`src/debug/…/TypingLog.kt`, eingehängt in `InputLogic.java`). In der Fassung für alle fehlt es.
 - **Lieber keine Verbesserung als eine falsche:** Passt ein zweites Wort fast genauso gut, bleibt das getippte stehen. Getippte Umlaute zählen (`Certainty.kt`).
 - **Zwei Wörter auf einmal:** aus dem, was man selbst öfter schreibt, und aus festen Wendungen (`TwoWords.kt`, `Phrases.kt`). Abschaltbar.

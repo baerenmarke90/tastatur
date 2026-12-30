@@ -27,12 +27,20 @@ public class Saetze {
         return null;
     }
 
-    static String warum = "";
+    /** Daumen, die in der obersten Reihe zu weit links und zu tief landen, als Teil einer Taste */
+    static final double SCHIEF = Double.parseDouble(System.getProperty("schief", "0"));
+    static String warum = ""; static Paare paare; static final double GEWICHT = Double.parseDouble(System.getProperty("gewicht", "50")), GROSS = Double.parseDouble(System.getProperty("gross", "2")); static final int NEUEXOT = 0;
     /** wie Suggest.shouldBeAutoCorrected und Certainty, mit den Wörtern davor */
     static String schreiben(String typed, List<Messen.Info> l0, List<String> davor, float c) {
         warum = "";
         if (frei.contains(typed)) return typed;
         var l = Messen.umlaute(typed, l0);
+        if (paare != null) { String vor = davor.isEmpty() ? "^" : davor.get(davor.size() - 1); List<Messen.Info> r = new ArrayList<>();
+            for (var i : l) if (i.score() < 1000000 || NEUEXOT == 0) r.add(new Messen.Info(i.word(), i.score() + (int) (1000 * GEWICHT * paare.mehr(i.word(), vor, Messen.prob(i.word()))), i.kind())); else r.add(i);
+            r.sort((x, y) -> Integer.compare(y.score(), x.score())); l = r;
+            // nur groß oder klein: was hier häufiger ist
+            if (GROSS > 0 && !davor.isEmpty()) { String besser = typed; double best = paare.anteil(typed, vor, Messen.prob(typed)) * GROSS; boolean da = Messen.prob(typed) >= 0;
+                if (da) { String g = Character.toUpperCase(typed.charAt(0)) + typed.substring(1); if ((Messen.prob(g) >= 0 || paare.wort.containsKey(g)) && paare.anteil(g, vor, Messen.prob(g)) > best) return g; } } }
         var same = l.stream().filter(i -> i.word().equals(typed)).findFirst().orElse(null);
         var first = l.stream().filter(i -> !i.word().equals(typed)).findFirst().orElse(null);
         if (first == null) return typed;
@@ -41,8 +49,8 @@ public class Saetze {
         if (same != null || typed.length() < 2) {
             if (first.score() <= limit) { kontext = true; if ("aus".equals(System.getProperty("kontext"))) return typed; if (f == null || t != null && f - t <= 20) return typed; }
         }
-        float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f && !(Messen.KURZ > 0 && Messen.prob(first.word()) >= Messen.KURZ)) th = Math.max(th, 0.188f);
-        if (!first.ok() || Messen.norm(typed, first) < th || first.word().length() > typed.length() + 2 || first.word().length() > 12 && first.word().contains(" ")) return typed;
+        float th = 0.5f - 0.5f * (float) Math.pow(c, 0.33); if (typed.length() <= 4 && th > 0.036f && !(Messen.KURZ > 0 && Messen.prob(first.word()) >= Messen.KURZ)) th = Math.max(th, Messen.kurzeGrenze(c));
+        if (!first.ok() || Messen.norm(typed, first) < th && !Messen.klar(typed, first, l) || first.word().length() > typed.length() + 2 || first.word().length() > 12 && first.word().contains(" ")) return typed;
         if (same != null && same.score() > limit) {
             if (first.score() < limit) return typed;
             if ((f == null ? 0 : f) + 5 + (first.score() > same.score() ? 5 : 0) < (t == null ? 0 : t) + 20) return typed;
@@ -62,7 +70,7 @@ public class Saetze {
             else if (r < 2 * schlampig && s.length() > 2) s.deleteCharAt(i--); else if (r < 2.5 * schlampig) { s.insert(i, s.charAt(i)); i++; } }
         List<Tap> l = new ArrayList<>();
         for (char q : s.toString().toCharArray()) { char ch = q == 'ß' ? 's' : q; var k = Messen.keys.stream().filter(e -> e.code() == ch).findFirst().orElseThrow();
-            int n = q == 'ß' ? 2 : 1; for (int j = 0; j < n; j++) { double x = k.x() + k.w() / 2.0 + Math.max(-90, Math.min(90, z.nextGaussian() * streu * 97)), y = k.y() + k.h() / 2.0 + Math.max(-100, Math.min(100, z.nextGaussian() * streu * 115 + 6));
+            int n = q == 'ß' ? 2 : 1; for (int j = 0; j < n; j++) { double x = k.x() + k.w() / 2.0 + Math.max(-140, Math.min(140, z.nextGaussian() * streu * 97 + (SCHIEF > 0 && k.y() < 100 ? -SCHIEF * 97 : 0))), y = k.y() + k.h() / 2.0 + Math.max(-100, Math.min(100, z.nextGaussian() * streu * 115 + 6 + (SCHIEF > 0 && k.y() < 100 ? SCHIEF * 132 : 0)));
                 Messen.Key hit = null; double best = 1e9; for (var e : Messen.keys) { if (!Character.isLetter(e.code())) continue; double dx = Math.max(0, Math.max(e.x() - 6 - x, x - e.x() - e.w() - 6)), dy = Math.max(0, Math.max(e.y() - 14 - y, y - e.y() - e.h() - 14)), d = dx * dx + dy * dy; if (d < best) { best = d; hit = e; } }
                 l.add(new Tap((char) hit.code(), (int) x, (int) y)); } }
         return l;
@@ -70,6 +78,7 @@ public class Saetze {
 
     public static void main(String[] a) throws Exception {
         System.load(a[0]); Messen.setup(a[1]); for (String w : Files.readString(Path.of(a[3])).split("\\s+")) frei.add(w);
+        if (System.getProperty("paare") != null) paare = new Paare(System.getProperty("paare"));
         float c = Float.parseFloat(a[4]); double streu = Double.parseDouble(a[5]), schlampig = Double.parseDouble(a[6]); int runden = Integer.parseInt(a[7]);
         int n = 0, vertippt = 0, gut = 0, stehen = 0, falsch = 0, kaputt = 0, gross = 0; Map<String, Integer> warumKaputt = new TreeMap<>(), liste = new TreeMap<>(); Random z = new Random(7);
         for (int r = 0; r < runden; r++) for (String line : Files.readAllLines(Path.of(a[2]))) { if (line.startsWith("#") || line.isBlank()) continue; String[] w = line.split(" "); List<String> davor = new ArrayList<>();

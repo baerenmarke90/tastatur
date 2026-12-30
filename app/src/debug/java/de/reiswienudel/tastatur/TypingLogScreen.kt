@@ -55,7 +55,7 @@ fun TypingLogScreen(onBack: () -> Unit) {
         if (!on) return@SubPage
         Headline("${lines.size} Einträge, ${TypingLog.good(context)} Wörter richtig getippt")
         if (lines.isEmpty()) return@SubPage
-        Segments({ Line("Als Datei speichern", text = "Genau das, was hier darunter steht", onClick = { save.launch("tippprotokoll.txt") }) })
+        Segments({ Line("Als Datei speichern", text = "Was hier darunter steht, dazu Punkte, Stärke und Fingerlage", onClick = { save.launch("tippprotokoll.txt") }) })
         Headline("Was darin steht, Neues zuerst")
         Segments(*lines.reversed().map<String, @Composable () -> Unit> { line ->
             {

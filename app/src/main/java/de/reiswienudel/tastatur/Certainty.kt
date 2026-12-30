@@ -55,6 +55,15 @@ object Certainty {
         mScore >= SAME_LETTERS && mWord != typed && isFromMain && !isKindOf(SuggestedWordInfo.KIND_WHITELIST) && frequency(mWord) <= RARE
     private val SuggestedWordInfo.isFromMain get() = mSourceDict?.mDictType == Dictionary.TYPE_MAIN
 
+    /** What fits to the word before and to everyday language counts more. Learned words and names keep their scores, they have their own. */
+    fun weighPairs(suggestions: MutableList<SuggestedWordInfo>, pairs: WordPairs, previous: String?, frequency: (String) -> Int) {
+        suggestions.replaceAll { info ->
+            if (!info.isFromMain || info.isKindOf(SuggestedWordInfo.KIND_WHITELIST)) info
+            else info.withScore(info.mScore + (WordPairs.WEIGHT * pairs.more(info.mWord, previous, frequency(info.mWord))).toInt())
+        }
+        suggestions.sortByDescending { it.mScore }
+    }
+
     /** Two letters next to each other are swapped, everything else is the same. */
     internal fun isSwapped(a: String, b: String): Boolean {
         if (a.length != b.length) return false

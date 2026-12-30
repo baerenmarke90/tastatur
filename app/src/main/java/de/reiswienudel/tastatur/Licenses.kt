@@ -32,6 +32,7 @@ object Licenses {
         Part("aosp", "Android Open Source Keyboard (LatinIME)", R.string.purpose_aosp, "AOSP", "The Android Open Source Project; LineageOS", "Apache-2.0", "Apache-2.0.txt", "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/"),
         Part("dictionaries", "AOSP Dictionaries", R.string.purpose_dictionaries, "en-US, en-GB", "The Android Open Source Project", "Apache-2.0", "Apache-2.0.txt", "https://codeberg.org/Helium314/aosp-dictionaries"),
         Part("wortschatz", "Wortschatz, Universität Leipzig", R.string.purpose_dictionaries, "de, 18 (2023)", "Leipzig Corpora Collection, Universität Leipzig; compiled by Helium314", "CC BY 4.0", "CC-BY-4.0.txt", "https://wortschatz.uni-leipzig.de"),
+        Part("tatoeba", "Tatoeba", R.string.purpose_pairs, "deu, 26.12.2026", "Tatoeba and its contributors; only word counts, no sentences", "CC BY 2.0 FR", "Tatoeba-CC-BY-2.0.txt", "https://tatoeba.org"),
         Part("cleverkeys", "CleverKeys", R.string.purpose_glide, "Commit 8bd2cb2f", "tribixbite and contributors; based on swipe-library by FUTO", "GPL-3.0", "GPL-3.0.txt", "https://github.com/tribixbite/CleverKeys"),
         Part("onnxruntime", "ONNX Runtime", R.string.purpose_glide, "1.21.1", "Microsoft Corporation", "MIT", "ONNX-MIT.txt", "https://onnxruntime.ai"),
         Part("androidx", "AndroidX, Jetpack Compose", R.string.purpose_androidx, "Compose BOM 2026.12.00", "The Android Open Source Project", "Apache-2.0", "Apache-2.0.txt", "https://developer.android.com/jetpack/androidx"),

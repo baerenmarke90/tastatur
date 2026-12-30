@@ -34,7 +34,7 @@ object OurApps {
         App("Dashi", R.string.our_money, "de.reiswienudel.dashi", Color(0xFF8A6A12)),
         App("Calyni", R.string.our_calendar, "de.reiswienudel.kalender", Color(0xFF1D6E78)),
         App("Notoli", R.string.our_notes, "de.reiswienudel.notizen", Color(0xFF98305C)),
-        App("RWN-Mail", R.string.our_mail, "de.reiswienudel.mail", Color(0xFF2F60B0)),
+        App("Senpli", R.string.our_mail, "de.reiswienudel.mail", Color(0xFF2F60B0)),
         App("Kontakte", R.string.our_contacts, "de.reiswienudel.kontakte", Color(0xFF2F7D45)),
     )
     const val STORE = "https://play.google.com/store/apps/"
