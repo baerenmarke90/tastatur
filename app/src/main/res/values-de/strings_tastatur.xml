@@ -43,8 +43,10 @@
     <string name="purpose_kotlin">Programmiersprache</string>
     <string name="purpose_icons">Symbole</string>
     <string name="purpose_emoji">Reihenfolge und Namen der Emojis</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
+    <string name="privacy_policy_url">https://reiswienudel.de/tastatur-datenschutz/</string>
     <string name="privacy_learned">Gelernte Wörter</string>
-    <string name="privacy_learned_text">Die Tastatur merkt sich Wörter, die du schreibst, auch wenn es nur einmal war, und welche davon aufeinander folgen. Sie helfen bei den Vorschlägen. Sie liegen auf diesem Gerät. Android nimmt sie in die Sicherung deines Handys mit, zu Google nur verschlüsselt mit deiner Bildschirmsperre. Das schaltest du mit „Android-Sicherung“ aus. In eine Datei kommen sie nur, wenn du selbst eine Sicherung anlegst. Dasselbe gilt für Tippfehler, die du immer wieder verbesserst. Deine „Eigenen Wörter“ verwaltet Android. Abschalten und löschen kannst du das unter „Autokorrektur und Vorschläge“.</string>
+    <string name="privacy_learned_text">Die Tastatur merkt sich Wörter, die du schreibst, meist schon beim ersten Mal, und welche davon aufeinander folgen. Sie helfen bei den Vorschlägen. Sie liegen auf diesem Gerät. Android nimmt sie in die Sicherung deines Handys mit, zu Google nur verschlüsselt mit deiner Bildschirmsperre. Das schaltest du mit „Android-Sicherung“ aus. In eine Datei kommen sie nur, wenn du selbst eine Sicherung anlegst. Dasselbe gilt für Tippfehler, die du immer wieder verbesserst. Deine „Eigenen Wörter“ verwaltet Android. Abschalten und löschen kannst du das unter „Autokorrektur und Vorschläge“.</string>
     <string name="privacy_passwords">Passwörter</string>
     <string name="privacy_passwords_text">In Passwortfeldern und privaten Fenstern wird nichts gelernt. In Passwortfeldern gibt es keine Vorschläge, getippte Buchstaben leuchten nicht auf, und in Bildschirmaufnahmen ist die Tastatur schwarz. Nur wenn du eine Taste gedrückt hältst, siehst du die Auswahl. Ist die Leiste sichtbar, zeigt darin ein Schloss, dass das gilt.</string>
     <string name="purpose_aosp">Grundlage der Vorlage</string>

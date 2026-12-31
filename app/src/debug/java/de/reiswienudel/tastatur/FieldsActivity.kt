@@ -11,10 +11,12 @@ import android.text.style.SuggestionSpan
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Ein Feld je Art, dazu die letzte Aktion der Eingabetaste. Nur in der Testfassung. `--es feld password` öffnet gleich ein bestimmtes. */
@@ -65,7 +67,17 @@ class FieldsActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        shown = WeakReference(this)
+    }
+
     companion object {
+        private var shown = WeakReference<FieldsActivity>(null)
+
+        /** Meldet das Feld neu an, wie es viele Anmeldeseiten von sich aus tun. */
+        fun restartInput() = shown.get()?.run { currentFocus?.let(getSystemService(InputMethodManager::class.java)::restartInput) }
+
         /** Alle Texte und alle Vorschläge, die daran hingen. */
         val committed = CopyOnWriteArrayList<String>()
         val extras = CopyOnWriteArrayList<String>()
@@ -82,6 +94,8 @@ class FieldsActivity : Activity() {
             "number" to (NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED to EditorInfo.IME_ACTION_NEXT),
             "phone" to (InputType.TYPE_CLASS_PHONE to EditorInfo.IME_ACTION_DONE),
             "date" to (InputType.TYPE_CLASS_DATETIME to EditorInfo.IME_ACTION_DONE),
+            "email" to (TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS to EditorInfo.IME_ACTION_NEXT),
+            "login" to (TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS to EditorInfo.IME_ACTION_NEXT),
         )
     }
 }

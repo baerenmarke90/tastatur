@@ -16,6 +16,7 @@ fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) = SubPage(stringReso
         { Fact(R.string.privacy_no_internet, R.string.privacy_no_internet_text, R.drawable.lucide_wifi_off) },
         { Fact(R.string.privacy_learned, R.string.privacy_learned_text, R.drawable.lucide_book_open) },
         { Fact(R.string.privacy_passwords, R.string.privacy_passwords_text, R.drawable.lucide_lock) },
+        { stringResource(R.string.privacy_policy_url).let { url -> Line(stringResource(R.string.privacy_policy), text = url, onClick = { context.openLink(url) }) } },
     )
     Headline(stringResource(R.string.english_ime_name))
     Segments(

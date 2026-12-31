@@ -14,5 +14,16 @@
             android:label="Testchat"
             android:process=":chat"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Tut wie ein Passwortmanager, damit DeviceTest dessen Vorschläge in der Leiste prüfen kann. -->
+        <service
+            android:name="de.reiswienudel.tastatur.TestAutofillService"
+            android:exported="true"
+            android:label="Testzugang"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data android:name="android.autofill" android:resource="@xml/test_autofill" />
+        </service>
     </application>
 </manifest>

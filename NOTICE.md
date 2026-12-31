@@ -77,6 +77,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Weitere Apps:** eine Seite mit Verweisen auf die anderen Apps von Reis wie Nudel im Play Store (`OurApps.kt`). Die Namen und Symbole dieser Apps (`drawable-nodpi/app_*.webp`), der Name „Reis wie Nudel“ und das Symbol dieser App sind Kennzeichen. Nach Abschnitt 7 Buchstabe e der GPL geben wir keine Rechte, sie als Kennzeichen zu nutzen.
 - **Wörterbuch Englisch (USA):** wieder das unveränderte aus Android, ohne die Ergänzungen von OpenBoard.
 - **Querformat:** Eine Kamera in der oberen Hälfte des Bildschirms macht die Tastatur nicht mehr schmaler (`ResourceUtils.java`).
+- **Passwortmanager:** Ihre Vorschläge sind auch in Feldern ohne Wortvorschläge zu sehen, die Werkzeugleiste klappt dafür weg (`SuggestionStripView.kt`, 31.12.2026).
 - **Vibration** ab Werk auch bei „Nicht stören“ (`Defaults.kt`).
 - **Erster Buchstabe:** in leeren Feldern immer groß, außer bei Passwörtern, Mail- und Webadressen (`InputTypeUtils.withFirstLetterUpperCase`).
 - **Buchstabendreher und Vertipper:** Die Vorschläge bewerten Tippfehler anders (`scoring_params.cpp`), und „ss“ gilt als Schreibweise von „ß“, wenn es das Wort mit „ss“ nicht gibt (`digraph_utils.cpp`). In der Schweiz und in Liechtenstein steht immer „ss“ (`SwissSpelling.kt`). Alltagswörter wie „gehts“ bleiben stehen (`Colloquial.kt`).

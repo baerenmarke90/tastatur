@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -563,6 +564,46 @@ class DeviceTest {
             context.prefs().edit(commit = true) { remove(Settings.PREF_AUTO_CORRECTION) }
             history.clear()
             Typos.forgetAll(context)
+        }
+    }
+
+    /** Was ein Passwortmanager anbietet, muss man sehen und antippen können. In Passwortfeldern lag die Werkzeugleiste darüber. */
+    @Test fun Vorschlaege_vom_Passwortmanager() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 30)
+        fun View.search(): View? = if (javaClass.name == "android.widget.inline.InlineContentView") this else (this as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { group.getChildAt(it).search() } }
+        var why = ""
+        fun chip(): Rect? {
+            var found: Rect? = null
+            tools.runOnMainSync {
+                val view = KeyboardSwitcher.getInstance().mainKeyboardView?.rootView?.search()
+                why = if (view == null) "gar nicht da" else "da, sichtbar ${view.isShown}, ${view.width}x${view.height}, " + generateSequence(view.parent as? View) { it.parent as? View }.filter { it.visibility != View.VISIBLE }.map { it.javaClass.simpleName }.toList()
+                if (view != null && view.isShown && view.width > 0 && view.height > 0) {
+                    val at = IntArray(2).also(view::getLocationOnScreen)
+                    found = Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
+                }
+            }
+            return found
+        }
+        val service = shell("settings get secure autofill_service")
+        shell("settings put secure autofill_service ${context.packageName}/de.reiswienudel.tastatur.TestAutofillService")
+        try {
+            val wrong = listOf("password", "login", "visible", "text", "email").mapNotNull { field ->
+                runCatching {
+                    open(field)
+                    waitFor("Vorschlag") { chip() }
+                    repeat(3) {
+                        tools.runOnMainSync { FieldsActivity.restartInput() }
+                        SystemClock.sleep(300)
+                    }
+                    SystemClock.sleep(700)
+                    val chip = checkNotNull(chip()) { "nach dem neuen Anmelden weg" }
+                    touch(chip.left + minOf(chip.width() / 2f, 80f), chip.exactCenterY())
+                    waitFor("Eingesetztes") { true.takeIf { text(field).length == TestAutofillService.VALUE.length } }
+                }.exceptionOrNull()?.let { "$field: ${it.message}, Vorschlag $why" }
+            }
+            assertTrue("$wrong", wrong.isEmpty())
+        } finally {
+            shell(if (service.isEmpty() || service == "null") "settings delete secure autofill_service" else "settings put secure autofill_service $service")
         }
     }
 

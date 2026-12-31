@@ -43,8 +43,10 @@
     <string name="purpose_kotlin">Programming language</string>
     <string name="purpose_icons">Icons</string>
     <string name="purpose_emoji">Order and names of emojis</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_url">https://reiswienudel.de/tastatur-privacy/</string>
     <string name="privacy_learned">Learned words</string>
-    <string name="privacy_learned_text">The keyboard notices the words you write, even if you wrote them only once, and which ones follow each other. They help with suggestions. They are stored on this device. Android includes them in the backup of your phone, and only encrypted with your screen lock when it goes to Google. Turn this off with “Android backup”. They only go into a file if you create a backup yourself. The same goes for typos you keep correcting. Words you add to your personal dictionary are managed by Android. Turn this off or delete it under Autocorrect and suggestions.</string>
+    <string name="privacy_learned_text">The keyboard notices the words you write, mostly the first time already, and which ones follow each other. They help with suggestions. They are stored on this device. Android includes them in the backup of your phone, and only encrypted with your screen lock when it goes to Google. Turn this off with “Android backup”. They only go into a file if you create a backup yourself. The same goes for typos you keep correcting. Words you add to your personal dictionary are managed by Android. Turn this off or delete it under Autocorrect and suggestions.</string>
     <string name="privacy_passwords">Passwords</string>
     <string name="privacy_passwords_text">Nothing is learned in password fields and private windows. In password fields there are no suggestions, typed letters don’t light up, and the keyboard is black in screen recordings. You only see the choice while you hold a key. If the bar is visible, a lock shows that this applies.</string>
     <string name="purpose_aosp">Basis of the template</string>
