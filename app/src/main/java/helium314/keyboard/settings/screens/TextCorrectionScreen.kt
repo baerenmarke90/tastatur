@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import de.reiswienudel.tastatur.CorrectionStrength
+import de.reiswienudel.tastatur.MixUps
 import de.reiswienudel.tastatur.TouchSpots
 import de.reiswienudel.tastatur.TwoWords
 import helium314.keyboard.keyboard.KeyboardSwitcher
@@ -115,7 +116,7 @@ fun createCorrectionSettings(context: Context) = listOf(
         ) { CorrectionStrength.reset(context) }
     },
     Setting(context, TouchSpots.ON, R.string.adaptive_touch_title, R.string.adaptive_touch_sub) {
-        SwitchPreference(it, TouchSpots.ON_BY_DEFAULT) { TouchSpots.reset(context) }
+        SwitchPreference(it, TouchSpots.ON_BY_DEFAULT) { TouchSpots.reset(context); MixUps.reset(context) }
     },
     Setting(context, Settings.PREF_BACKSPACE_REVERTS_AUTOCORRECT, R.string.backspace_reverts_autocorrect) {
         SwitchPreference(it, Defaults.PREF_BACKSPACE_REVERTS_AUTOCORRECT)

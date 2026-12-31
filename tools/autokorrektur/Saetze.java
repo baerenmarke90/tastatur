@@ -27,8 +27,12 @@ public class Saetze {
         return null;
     }
 
+    static final Random verbessert = new Random(11); // eigener Zufall, damit die Finger so tippen wie in früheren Messungen
+    static final Muster muster = new Muster(); static int musterGut, musterFalsch;
+    static double SCHIEFJETZT = 1;
     /** Daumen, die in der obersten Reihe zu weit links und zu tief landen, als Teil einer Taste */
     static final double SCHIEF = Double.parseDouble(System.getProperty("schief", "0"));
+    static List<Messen.Info> zuletzt; static final boolean MUSTER = !"aus".equals(System.getProperty("muster"));
     static String warum = ""; static Paare paare; static final double GEWICHT = Double.parseDouble(System.getProperty("gewicht", "50")), GROSS = Double.parseDouble(System.getProperty("gross", "2")); static final int NEUEXOT = 0;
     static final double SICHER = Double.parseDouble(System.getProperty("sicher", "60")), BREIT = Double.parseDouble(System.getProperty("breit", "0.3"));
     /** Ein richtiges Wort, aber ein Nachbarbuchstabe ergibt ein anderes, das hier viel besser passt: der Finger entscheidet mit. Wie Certainty.neighborWord */
@@ -44,7 +48,7 @@ public class Saetze {
     static double weit(Tap t, Messen.Key k) { double dx = (t.x() - k.x() - k.w() / 2.0) / (k.w() + 12), dy = (t.y() - k.y() - k.h() / 2.0) / 161; return dx * dx + dy * dy; }
     /** wie Suggest.shouldBeAutoCorrected und Certainty, mit den Wörtern davor */
     static String schreiben(String typed, List<Messen.Info> l0, List<String> davor, float c) {
-        warum = "";
+        warum = ""; zuletzt = null;
         if (frei.contains(typed) || Messen.verbform(typed)) return typed;
         var l = Messen.umlaute(typed, l0);
         if (paare != null) { String vor = davor.isEmpty() ? "^" : davor.get(davor.size() - 1); List<Messen.Info> r = new ArrayList<>();
@@ -53,6 +57,7 @@ public class Saetze {
             // nur groß oder klein: was hier häufiger ist
             if (GROSS > 0 && !davor.isEmpty()) { String besser = typed; double best = paare.anteil(typed, vor, Messen.prob(typed)) * GROSS; boolean da = Messen.prob(typed) >= 0;
                 if (da) { String g = Character.toUpperCase(typed.charAt(0)) + typed.substring(1); if ((Messen.prob(g) >= 0 || paare.wort.containsKey(g)) && paare.anteil(g, vor, Messen.prob(g)) > best) return g; } } }
+        zuletzt = l;
         var same = l.stream().filter(i -> i.word().equals(typed)).findFirst().orElse(null);
         var first = l.stream().filter(i -> !i.word().equals(typed)).findFirst().orElse(null);
         if (first == null) return typed;
@@ -82,7 +87,7 @@ public class Saetze {
             else if (r < 2 * schlampig && s.length() > 2) s.deleteCharAt(i--); else if (r < 2.5 * schlampig) { s.insert(i, s.charAt(i)); i++; } }
         List<Tap> l = new ArrayList<>();
         for (char q : s.toString().toCharArray()) { char ch = q == 'ß' ? 's' : q; var k = Messen.keys.stream().filter(e -> e.code() == ch).findFirst().orElseThrow();
-            int n = q == 'ß' ? 2 : 1; for (int j = 0; j < n; j++) { double x = k.x() + k.w() / 2.0 + Math.max(-140, Math.min(140, z.nextGaussian() * streu * 97 + (SCHIEF > 0 && k.y() < 100 ? -SCHIEF * 97 : 0))), y = k.y() + k.h() / 2.0 + Math.max(-100, Math.min(100, z.nextGaussian() * streu * 115 + 6 + (SCHIEF > 0 && k.y() < 100 ? SCHIEF * 132 : 0)));
+            int n = q == 'ß' ? 2 : 1; for (int j = 0; j < n; j++) { double x = k.x() + k.w() / 2.0 + Math.max(-140, Math.min(140, z.nextGaussian() * streu * 97 + (SCHIEF > 0 && k.y() < 100 ? -SCHIEF * SCHIEFJETZT * 97 : 0))), y = k.y() + k.h() / 2.0 + Math.max(-100, Math.min(100, z.nextGaussian() * streu * 115 + 6 + (SCHIEF > 0 && k.y() < 100 ? SCHIEF * SCHIEFJETZT * 132 : 0)));
                 Messen.Key hit = null; double best = 1e9; for (var e : Messen.keys) { if (!Character.isLetter(e.code())) continue; double dx = Math.max(0, Math.max(e.x() - 6 - x, x - e.x() - e.w() - 6)), dy = Math.max(0, Math.max(e.y() - 14 - y, y - e.y() - e.h() - 14)), d = dx * dx + dy * dy; if (d < best) { best = d; hit = e; } }
                 l.add(new Tap((char) hit.code(), (int) x, (int) y)); } }
         return l;
@@ -95,14 +100,18 @@ public class Saetze {
         int n = 0, vertippt = 0, gut = 0, stehen = 0, falsch = 0, kaputt = 0, gross = 0; Map<String, Integer> warumKaputt = new TreeMap<>(), liste = new TreeMap<>(); Random z = new Random(7);
         for (int r = 0; r < runden; r++) for (String line : Files.readAllLines(Path.of(a[2]))) { if (line.startsWith("#") || line.isBlank()) continue; String[] w = line.split(" "); List<String> davor = new ArrayList<>();
             for (int i = 0; i < w.length; i++) { boolean komma = w[i].endsWith(","); String soll = komma ? w[i].substring(0, w[i].length() - 1) : w[i]; var taps = tippen(soll, streu, schlampig, z); StringBuilder b = new StringBuilder(); taps.forEach(q -> b.append(q.c)); String typed = b.toString();
-                var l0 = fragen(taps, davor); String nw = nachbarwort(typed, taps, l0, davor.isEmpty() ? "^" : davor.get(davor.size() - 1)), ist = nw != null ? nw : schreiben(typed, l0, davor, c); if (nw != null) warum = "Nachbar"; n++; boolean fehler = !typed.equals(soll.toLowerCase()), ok = ist.equalsIgnoreCase(soll);
+                var l0 = fragen(taps, davor); String nw = nachbarwort(typed, taps, l0, davor.isEmpty() ? "^" : davor.get(davor.size() - 1)), ist = nw != null ? nw : schreiben(typed, l0, davor, c); if (nw != null) warum = "Nachbar"; if (MUSTER && ist.equals(typed) && zuletzt != null && Messen.prob(typed) < 0) { String mu = muster.suche(typed, zuletzt); if (mu != null) { ist = mu; warum = "Muster"; if (mu.equalsIgnoreCase(soll)) musterGut++; else musterFalsch++; } } n++; boolean fehler = !typed.equals(soll.toLowerCase()), ok = ist.equalsIgnoreCase(soll);
                 if (fehler) { vertippt++; if (ok) gut++; else if (ist.equals(typed)) stehen++; else falsch++; } else if (!ok) { kaputt++; warumKaputt.merge(warum, 1, Integer::sum); }
                 if (ok && i > 0 && !ist.equals(soll)) gross++;
                 if (!ok) liste.merge((fehler ? ist.equals(typed) ? "stehen " : "falsch " : "KAPUTT ") + (i > 0 ? w[i - 1] : "^") + " | " + typed + " → " + ist + " statt " + soll + (fehler ? "" : " (" + warum + ")"), 1, Integer::sum);
                 else if (i > 0 && !ist.equals(soll)) liste.merge("GROSS " + w[i - 1] + " | " + typed + " → " + ist + " statt " + soll, 1, Integer::sum);
+                if (ok || verbessert.nextDouble() < 0.7) muster.lernen(typed, soll); // was falsch dasteht, verbessert man meist selbst
                 davor.add(soll); if (komma) davor.add(","); } }
         System.out.printf(Locale.GERMAN, "Stärke %.2f, Finger %.2f: %d Wörter, vertippt %d (%.1f %%): richtig %.1f %%, stehen %.1f %%, falsch %.1f %% | richtig getippt und verdorben %d (%.2f %%) %s | Groß/klein falsch %d (%.1f %%) | am Ende falsch %.1f %% aller Wörter%n", c, streu, n, vertippt, 100.0 * vertippt / n,
             100.0 * gut / vertippt, 100.0 * stehen / vertippt, 100.0 * falsch / vertippt, kaputt, 100.0 * kaputt / (n - vertippt), warumKaputt, gross, 100.0 * gross / n, 100.0 * (stehen + falsch + kaputt) / n);
+        System.out.printf("Muster: zusätzlich richtig %d, zusätzlich falsch %d%n", musterGut, musterFalsch);
+        // eigene Wörter, genau so gemeint: keins davon darf sich ändern
+        if (System.getProperty("fremd") != null) { int m = 0, k = 0; StringBuilder b = new StringBuilder(); SCHIEFJETZT = 0; for (String w : Files.readAllLines(Path.of(System.getProperty("fremd")))) { w = w.split("\t")[0].toLowerCase(); if (w.isBlank() || Messen.prob(w) >= 0 || !w.matches("[a-zäöü]+")) continue; var taps = tippen(w, 0.12, 0, z); StringBuilder q = new StringBuilder(); taps.forEach(e -> q.append(e.c)); if (!q.toString().equals(w)) continue; m++; if (!schreiben(w, fragen(taps, List.of("ist")), List.of("ist"), c).equals(w) || zuletzt == null) continue; String mu = muster.suche(w, zuletzt); if (mu != null) { k++; if (k < 25) b.append(' ').append(w).append("→").append(mu); } } System.out.println("eigene Wörter " + m + ", durch Muster verdorben " + k + b); }
         if (System.getProperty("zeig") != null) liste.entrySet().stream().filter(e -> e.getKey().startsWith(System.getProperty("zeig"))).sorted((x, y) -> y.getValue() - x.getValue()).limit(Integer.getInteger("zahl", 60)).forEach(e -> System.out.println(e.getValue() + "× " + e.getKey()));
     }
 }

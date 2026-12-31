@@ -142,7 +142,7 @@
     <string name="adaptive_correction_careful">Zurzeit: vorsichtiger als normal.</string>
     <string name="adaptive_correction_bold">Zurzeit: mutiger als normal.</string>
     <string name="adaptive_touch_title">Tasten passen sich deinen Fingern an</string>
-    <string name="adaptive_touch_sub">Merkt sich je Buchstabe, wie weit du im Schnitt neben die Mitte triffst, und rückt die Grenzen ein wenig mit. Was du schreibst, steht nicht darin. Ausschalten löscht es.</string>
+    <string name="adaptive_touch_sub">Merkt sich je Buchstabe, wie weit du im Schnitt neben die Mitte triffst und welche Taste du oft stattdessen erwischst. Damit rücken die Grenzen ein wenig mit, und die Autokorrektur versteht deine Vertipper besser. Was du schreibst, steht nicht darin. Ausschalten löscht es.</string>
     <string name="android_backup_title">Android-Sicherung</string>
     <string name="android_backup_sub">Einstellungen und Gelerntes in der Sicherung deines Handys, zu Google nur verschlüsselt</string>
     <string name="other_keyboard">Andere Tastatur</string>

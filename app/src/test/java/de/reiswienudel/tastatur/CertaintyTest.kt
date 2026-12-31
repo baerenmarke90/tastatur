@@ -60,6 +60,26 @@ class CertaintyTest {
         assertFalse(clear("gwsrern", "Gestern" to 210, from = Dictionary.TYPE_CONTACTS), "ein Name aus den Kontakten")
     }
 
+    /** Wer das „g“ oft statt des „h“ trifft und das „w“ statt des „e“, meint mit „gwbwb“ das Wort „heben“. */
+    @Test fun gewohnte_Vertipper_verraten_das_Wort() {
+        val habits = mapOf(('e' to 'w') to 0.3f, ('h' to 'g') to 0.2f, ('n' to 'b') to 0.2f)
+        fun meant(typed: String, vararg all: Pair<String, Int>, from: String = Dictionary.TYPE_MAIN, share: (Char, Char) -> Float = { a, b -> habits[a to b] ?: 0f }) =
+            Certainty.mixUp(all.map { (word, score) ->
+                SuggestedWordInfo(word, "", score * 1000, SuggestedWordInfo.KIND_CORRECTION or SuggestedWordInfo.KIND_FLAG_APPROPRIATE_FOR_AUTO_CORRECTION, Dictionary.PhonyDictionary(from),
+                    SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+            }, typed, share)?.mWord
+        assertEquals("heben", meant("gwbwb", "geben" to 120, "heben" to 140, "Gewebe" to 60), "sonst zu knapp, mit den Gewohnheiten klar")
+        assertEquals(null, meant("gwbwb", "geben" to 150, "heben" to 90), "beide passen, dann lieber nichts")
+        assertEquals("Heben", meant("Gwbwb", "Geben" to 120, "Heben" to 140), "am Satzanfang")
+        assertEquals(null, meant("gwbwb", "geben" to 120, "heben" to 140, share = { _, _ -> 0f }), "ohne diese Gewohnheiten bleibt es unklar")
+        assertEquals(null, meant("gwbwb", "heben" to -900, "geben" to -950), "passt alles nicht")
+        assertEquals(null, meant("gwb", "heb" to 90), "zu kurz")
+        assertEquals(null, meant("gwbwb", "heben zu" to 90), "aus einem Wort werden nie zwei")
+        assertEquals(null, meant("gwbwb", "Heben" to 90, from = Dictionary.TYPE_CONTACTS), "ein Name aus den Kontakten")
+        assertEquals(null, meant("zottel", "Mittel" to 90), "kein Vertipper, den man kennt")
+        assertEquals(null, meant("gwbwb", "gwbwb" to 50, "heben" to 90), "das Wort gibt es")
+    }
+
     @Test fun vertauschte_Buchstaben_zaehlen_mehr() {
         fun first(typed: String, vararg all: Pair<String, Int>) = words(*all).also { Certainty.preferSwapped(it, typed, Locale.GERMANY) }.first().mWord
         assertEquals("uns", first("usn", "und" to 563, "uns" to 503))

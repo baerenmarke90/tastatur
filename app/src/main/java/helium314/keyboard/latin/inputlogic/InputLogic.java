@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import de.reiswienudel.tastatur.CorrectionStrength;
 import de.reiswienudel.tastatur.Replacement;
 import de.reiswienudel.tastatur.Replacements;
+import de.reiswienudel.tastatur.MixUps;
 import de.reiswienudel.tastatur.TouchSpots;
 import de.reiswienudel.tastatur.LearnedTypos;
 import de.reiswienudel.tastatur.TypingLog;
@@ -1613,6 +1614,8 @@ public final class InputLogic {
             else CorrectionStrength.tooLittle(mLatinIME); // missing correction
         }
         Typos.INSTANCE.corrected(mLatinIME, from, to);
+        // picked suggestions are learned in commitChosenWord
+        if (settingsValues.mAdaptTouch && !from.equals(mWordComposer.getTypedWord()) && mDictionaryFacilitator.isInMainDictionary(to)) MixUps.learn(mLatinIME, from, to);
         // otherwise the keyboard would take it for a word of the user after a while
         unlearnWord(from, settingsValues, DictionaryFacilitator.UnlearnEvent.REVERT);
     }
@@ -2568,8 +2571,10 @@ public final class InputLogic {
         if (!mWordComposer.isBatchMode() && mayLearnTypos(settingsValues)) {
             if (commitType != LastComposedWord.COMMIT_TYPE_MANUAL_PICK) Typos.confirmed(mLatinIME, typedWord, chosenWord);
             // resumed words don't have the positions of the fingers any more
-            if (settingsValues.mAdaptTouch && !mWordComposer.isResumed() && mDictionaryFacilitator.isInMainDictionary(chosenWord))
+            if (settingsValues.mAdaptTouch && !mWordComposer.isResumed() && mDictionaryFacilitator.isInMainDictionary(chosenWord)) {
                 TouchSpots.learn(mLatinIME, typedWord, chosenWord, mWordComposer.getInputPointers(), KeyboardSwitcher.getInstance().getKeyboard());
+                MixUps.learn(mLatinIME, typedWord, chosenWord);
+            }
         }
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;

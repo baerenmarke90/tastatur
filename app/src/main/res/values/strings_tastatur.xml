@@ -143,7 +143,7 @@
     <string name="adaptive_correction_careful">At the moment: more careful than normal.</string>
     <string name="adaptive_correction_bold">At the moment: bolder than normal.</string>
     <string name="adaptive_touch_title">Keys adapt to your fingers</string>
-    <string name="adaptive_touch_sub">Remembers for each letter how far from the center you hit it on average, and moves the borders a little. What you write is not in there. Turning this off deletes it.</string>
+    <string name="adaptive_touch_sub">Remembers for each letter how far from the center you hit it on average and which key you often hit instead. This moves the borders a little, and autocorrect understands your typos better. What you write is not in there. Turning this off deletes it.</string>
     <string name="android_backup_title">Android backup</string>
     <string name="android_backup_sub">Settings and learned words in your phone’s backup, only encrypted to Google</string>
     <string name="other_keyboard">Other keyboard</string>

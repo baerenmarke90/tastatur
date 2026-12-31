@@ -39,6 +39,7 @@ import android.view.inputmethod.InputMethodSubtype;
 import de.reiswienudel.tastatur.EmojiWords;
 import de.reiswienudel.tastatur.WordPairs;
 import de.reiswienudel.tastatur.KeyboardShape;
+import de.reiswienudel.tastatur.MixUps;
 import de.reiswienudel.tastatur.TouchSpots;
 import de.reiswienudel.tastatur.TwoWords;
 import de.reiswienudel.tastatur.Typos;
@@ -1089,6 +1090,7 @@ public class LatinIME extends InputMethodService implements
         // Should do the following in onFinishInputInternal but until JB MR2 it's not called :(
         mInputLogic.finishInput();
         TouchSpots.save(this);
+        MixUps.save(this);
         mKeyboardActionListener.resetMetaState();
     }
 

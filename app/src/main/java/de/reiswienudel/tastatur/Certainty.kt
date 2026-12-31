@@ -6,6 +6,7 @@ import helium314.keyboard.latin.dictionary.Dictionary
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.ln
 
 /**
  * Better no correction than a wrong one: the typed word only changes if it is clear which word is meant. Everything else is just offered.
@@ -163,6 +164,55 @@ object Certainty {
             if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
         }
         return d[a.length][b.length]
+    }
+
+    private const val MIN_MIX_UP_LENGTH = 4
+    private const val MIX_UP_SCORE = -150_000
+    private const val MIX_UP_WEIGHT = 40_000
+    private const val MIX_UP_COST = 0.2f
+    /** How often a letter is hit by chance instead of the right one. */
+    private const val BY_CHANCE = 0.02f
+
+    /**
+     * [typed] is no word and nothing else is sure enough, but this user often hits just these keys instead of the right ones. Then the word that fits to these habits is meant.
+     * [share] tells how often the second letter comes instead of the first one, 0 if that is no habit.
+     */
+    fun mixUp(suggestions: List<SuggestedWordInfo>, typed: String, share: (Char, Char) -> Float): SuggestedWordInfo? {
+        val from = typed.lowercase()
+        if (from.length < MIN_MIX_UP_LENGTH || !from.all { it.isLetter() }) return null
+        class Fit(val info: SuggestedWordInfo, val word: String, val score: Float, val mistakes: Float, val habits: Int)
+        val fits = suggestions.filter { !it.isEmoji }.map { info ->
+            val word = info.mWord.lowercase()
+            if (word == from) return null
+            if (' ' in word) Fit(info, word, info.mScore.toFloat(), Float.MAX_VALUE, 0) else habits(from, word, share).let { (mistakes, bonus, habits) ->
+                Fit(info, word, info.mScore + MIX_UP_WEIGHT * bonus, mistakes, habits.toInt())
+            }
+        }.sortedByDescending { it.score }
+        val first = fits.firstOrNull() ?: return null
+        if (first.score < MIX_UP_SCORE || first.habits == 0 || first.mistakes > from.length / 4f || !first.info.isAppropriateForAutoCorrection
+            || !(first.info.isFromMain || first.info.mSourceDict?.mDictType == Dictionary.TYPE_USER_HISTORY)) return null
+        val second = fits.firstOrNull { it.word != first.word && !it.word.startsWith(first.word) && !(first.word.startsWith(it.word) && first.word.length - it.word.length <= 2) }
+        return first.info.takeIf { second == null || first.score - second.score >= CLEAR_LEAD }
+    }
+
+    /** Like [distance], but a habit hardly counts as a mistake. Returns the mistakes, how much more likely the habits make the word, and their number. */
+    private fun habits(typed: String, word: String, share: (Char, Char) -> Float): Triple<Float, Float, Float> {
+        var above = Array(word.length + 1) { Triple(it.toFloat(), 0f, 0f) }
+        for (i in 1..typed.length) {
+            val row = Array(word.length + 1) { Triple(i.toFloat(), 0f, 0f) }
+            for (j in 1..word.length) {
+                val hit = typed[i - 1]
+                val meant = word[j - 1]
+                val habit = if (hit == meant) 0f else share(meant, hit)
+                val wrong = if (hit == meant) 0f else if (habit > 0) MIX_UP_COST else if (isNeighbor(hit, meant)) 0.5f else 1f
+                val (other, more, less) = Triple(above[j - 1], above[j], row[j - 1])
+                row[j] = if (other.first + wrong <= minOf(more.first, less.first) + 1)
+                    Triple(other.first + wrong, other.second + if (habit > 0) ln(habit / BY_CHANCE) else 0f, other.third + if (habit > 0) 1 else 0)
+                else if (more.first <= less.first) more.copy(first = more.first + 1) else less.copy(first = less.first + 1)
+            }
+            above = row
+        }
+        return above[word.length]
     }
 
     /** How far the finger usually is from the middle of the key, as part of the key. */

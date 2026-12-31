@@ -10,6 +10,9 @@ object Colloquial {
     private val GERMAN = """
         gehts gibts wirds hats wars ists isses machts kommts läufts passts stimmts siehts klappts reichts hängts heißts findeste obs wenns ichs dus
         haste biste kannste willste sollste machste weißte siehste kommste gehste brauchste kriegste
+        schaffste kannstes hastes gibste nimmste sagste denkste glaubste meinste findste schreibste rufste holste bringste wärste hättste könntste solltste würdste isset
+        sowas sonen sones soner naja nunja achso achja ohje oje ojemine kuck kucken bissle bissi omi opi schatzi bussi
+        rumsitzen runterladen runtergeladen rausfinden rausgefunden rüberkommen dahoam heyho hey
         nen ner nem nix nö nee jo joa jau jup jop jep yep yo ey boah puh hm hmm mhm aha oha uff tja näh hä ups huch juhu
         tschö tschüssi tschüssikowski moin moinsen servus grüzi gemma simma samma hamma bissl bissel bisserl
         dat icke nüscht kieken büschen lütt

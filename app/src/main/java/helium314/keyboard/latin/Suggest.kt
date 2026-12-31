@@ -14,6 +14,7 @@ import de.reiswienudel.tastatur.Certainty
 import de.reiswienudel.tastatur.Colloquial
 import de.reiswienudel.tastatur.CorrectionStrength
 import de.reiswienudel.tastatur.EmojiWords
+import de.reiswienudel.tastatur.MixUps
 import de.reiswienudel.tastatur.SwissSpelling
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
 import helium314.keyboard.keyboard.internal.keyboard_parser.getEmojiDefaultVersion
@@ -183,7 +184,16 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             typedWordFirstOccurrenceWordInfo,
             isClear = typedWordFirstOccurrenceWordInfo == null && Certainty.isClear(suggestionsContainer, typedWordString)
         )
-        val hasAutoCorrection = wantsAutoCorrection && (typo != null || upperCase != null || neighbor != null || !Certainty.isGuess(suggestionsContainer, typedWordString))
+        val isSure = wantsAutoCorrection && (typo != null || upperCase != null || neighbor != null || !Certainty.isGuess(suggestionsContainer, typedWordString))
+        // no word, and nothing is clear enough, but maybe these are just the keys this user often hits instead of the right ones
+        val mixUp = if (isSure || !mayCorrect || typo != null || isOwnWord || typedWordFirstOccurrenceWordInfo != null || !Settings.getValues().mAdaptTouch
+                || !mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) null
+            else MixUps.shares()?.let { Certainty.mixUp(suggestionsContainer, typedWordString, it) }
+        if (mixUp != null) {
+            suggestionsContainer.remove(mixUp)
+            suggestionsContainer.add(0, mixUp)
+        }
+        val hasAutoCorrection = isSure || mixUp != null
         val typedWordInfo = SuggestedWordInfo(typedWordString, "", SuggestedWordInfo.MAX_SCORE,
             SuggestedWordInfo.KIND_TYPED, typedWordFirstOccurrenceWordInfo?.mSourceDict ?: Dictionary.DICTIONARY_USER_TYPED,
             SuggestedWordInfo.NOT_AN_INDEX , SuggestedWordInfo.NOT_A_CONFIDENCE)

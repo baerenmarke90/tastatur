@@ -15,6 +15,7 @@ import android.widget.LinearLayout.LayoutParams
 import android.widget.TextView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowCompat
 
 /** Nur in der Testfassung: ein schlichtes Gespräch als Hintergrund für die Bilder im Store. Die Tastatur darin ist die echte. */
 class MessageActivity : Activity() {
@@ -57,6 +58,7 @@ class MessageActivity : Activity() {
         }
         column.addView(field, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(px(12), px(10), px(12), px(12)) })
         setContentView(column)
+        WindowCompat.getInsetsController(window, column).isAppearanceLightStatusBars = !dark
         field.requestFocus()
     }
 }

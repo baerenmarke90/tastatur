@@ -48,6 +48,7 @@ import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.settings.SettingsDestination
 import java.util.Locale
 import helium314.keyboard.event.Event
 import helium314.keyboard.latin.common.CoordinateUtils
@@ -588,6 +589,8 @@ class DeviceTest {
         val service = shell("settings get secure autofill_service")
         shell("settings put secure autofill_service ${context.packageName}/de.reiswienudel.tastatur.TestAutofillService")
         try {
+            // Android schaltet den Dienst erst nach und nach ein, das erste Feld bekommt manchmal noch nichts angeboten.
+            for (i in 1..4) if (runCatching { open("text"); waitFor("erster Vorschlag") { chip() } }.isSuccess) break
             val wrong = listOf("password", "login", "visible", "text", "email").mapNotNull { field ->
                 runCatching {
                     open(field)
@@ -606,6 +609,34 @@ class DeviceTest {
         } finally {
             shell(if (service.isEmpty() || service == "null") "settings delete secure autofill_service" else "settings put secure autofill_service $service")
         }
+    }
+
+    /** Wer beim „e“ immer das „w“ erwischt und beim „n“ das „b“, wird auch dann verstanden, wenn das halbe Wort falsch ist. */
+    @Test fun gewohnte_Vertipper_werden_verstanden() {
+        fun written(): String {
+            open("send")
+            "bwkwbnwb ".forEach { tap("$it") }
+            SystemClock.sleep(900)
+            return text("send").trim()
+        }
+        try {
+            MixUps.reset(context)
+            assertEquals("ohne Gewohnheiten", "bwkwbnwb", written())
+            repeat(5) { listOf("lwben" to "leben", "lebwn" to "leben", "nwbel" to "nebel", "webn" to "wenn", "bebel" to "nebel", "leseb" to "lesen").forEach { (typed, meant) -> MixUps.learn(context, typed, meant) } }
+            assertEquals("mit Gewohnheiten", "bekennen", written())
+        } finally {
+            MixUps.reset(context)
+        }
+    }
+
+    /** Neben der Leertaste lag bei den Zeichen eine Taste für Pfeile, auf die man viel zu oft kam. */
+    @Test fun bei_den_Zeichen_liegt_nur_die_Leertaste_in_der_Mitte() {
+        open("send")
+        tap(KeyCode.SYMBOL_ALPHA)
+        waitFor("Zeichen") { placeOrNull("1") }
+        assertNull("Pfeiltaste", placeOrNull(KeyCode.DPAD))
+        val space = place(Constants.CODE_SPACE)
+        assertTrue("Leertaste $space neben dem Punkt ${place(".")}", place(".").left - space.right < place(".").width() / 2)
     }
 
     /** Kein Test: Nimmt die Bilder für den Store auf, nur mit „-e bilder satz,wischen“. Aufgerufen von docs/store/bilder.py, das auch Größe, Sprache und hell oder dunkel einstellt. */
@@ -630,7 +661,11 @@ class DeviceTest {
             waitFor("Feld") { field("nachricht") }
             SystemClock.sleep(800)
             val at = Rect().also { field("nachricht")!!.getBoundsInScreen(it) }
-            touch(at.exactCenterX(), at.exactCenterY())
+            for (i in 1..6) { // gleich nach dem Start des Emulators braucht die Tastatur länger
+                if (keyboard() != null) break
+                touch(at.exactCenterX(), at.exactCenterY())
+                SystemClock.sleep(2500)
+            }
             waitFor("Tastatur") { keyboard() }
             tools.runOnMainSync {
                 val switcher = KeyboardSwitcher.getInstance()
@@ -650,9 +685,9 @@ class DeviceTest {
             val down = SystemClock.uptimeMillis()
             event(MotionEvent.ACTION_DOWN, points[0].exactCenterX(), points[0].exactCenterY(), down)
             points.zipWithNext { from, to ->
-                for (step in 1..8) {
-                    SystemClock.sleep(10)
-                    event(MotionEvent.ACTION_MOVE, from.exactCenterX() + (to.exactCenterX() - from.exactCenterX()) * step / 8, from.exactCenterY() + (to.exactCenterY() - from.exactCenterY()) * step / 8, down)
+                for (step in 1..4) {
+                    SystemClock.sleep(3)
+                    event(MotionEvent.ACTION_MOVE, from.exactCenterX() + (to.exactCenterX() - from.exactCenterX()) * step / 4, from.exactCenterY() + (to.exactCenterY() - from.exactCenterY()) * step / 4, down)
                 }
             }
             val screen = ui.takeScreenshot()!! // sofort, die Spur verblasst
@@ -667,20 +702,8 @@ class DeviceTest {
         if ("daten" in names) {
             context.startActivity(Intent(context, helium314.keyboard.settings.SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             SystemClock.sleep(2500)
-            val title = if (german) "Über die App" else "About the app"
-            fun entry() = ui.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.firstNotNullOfOrNull { it.root?.find(title) }?.let { node -> Rect().also(node::getBoundsInScreen) }?.takeIf { it.height() > 20 }
-            val size = context.resources.displayMetrics
-            for (i in 1..6) {
-                if (entry() != null) break
-                val x = size.widthPixels / 2f
-                val down = SystemClock.uptimeMillis()
-                event(MotionEvent.ACTION_DOWN, x, size.heightPixels * .75f, down)
-                for (step in 1..20) event(MotionEvent.ACTION_MOVE, x, size.heightPixels * (.75f - .02f * step), down).also { SystemClock.sleep(12) }
-                event(MotionEvent.ACTION_UP, x, size.heightPixels * .35f, down)
-                SystemClock.sleep(900)
-            }
-            waitFor("Eintrag $title") { entry() }.let { touch(it.exactCenterX(), it.exactCenterY()) }
-            SystemClock.sleep(1200)
+            tools.runOnMainSync { SettingsDestination.navigateTo(SettingsDestination.About) }
+            SystemClock.sleep(1500)
             picture("daten")
         }
     }

@@ -56,7 +56,8 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Anpassen:** Die Stärke der Autokorrektur richtet sich danach, was man zurücknimmt oder von Hand nachholt (`CorrectionStrength.kt`, eingehängt in `InputLogic.java`, `Suggest.kt` und
   `SettingsValues.java`). Oft geschriebene eigene Wörter bleiben unverändert (`DictionaryFacilitatorImpl.isOwnWord`), mit einem vergessenen Wort gehen auch die Verbesserungen dorthin.
 - **Treffpunkte der Finger:** Je Buchstabe merkt sich die Tastatur den durchschnittlichen Abstand zur Mitte und verschiebt die Grenze zur Nachbartaste um höchstens zwei Fünftel. Solange zu einer Taste wenig bekannt ist, gilt der Durchschnitt ihrer Reihe
-  (`TouchSpots.kt`, eingehängt in `KeyDetector.java`, `KeyboardActionListenerImpl.kt` und `InputLogic.java`).
+  (`TouchSpots.kt`, eingehängt in `KeyDetector.java`, `KeyboardActionListenerImpl.kt` und `InputLogic.java`). Dazu merkt sie sich, welche Taste jemand oft statt welcher erwischt,
+  und erkennt damit stärker vertippte Wörter (`MixUps.kt`, `Certainty.mixUp`, eingehängt in `Suggest.kt` und `InputLogic.java`, 31.12.2026).
 - **Reihenfolge beim Lernen:** Jedes Wörterbuch arbeitet seine Aufgaben nacheinander ab (`ExpandableBinaryDictionary.java`). Vorher konnte ein vergessenes Wort wieder hereinkommen.
 - **Tastengrößen:** Tasten, Lücken und Ränder haben neue Maße (`config.xml`, `KeyboardParams.addEdgeGap`), und die unterste Buchstabenreihe füllt den Platz neben Umschalt- und Löschtaste (`KeyboardParser.kt`).
 - **Zeichen beim Gedrückthalten:** Die Blase sitzt mittig über der Taste und ist so breit wie sie (`PopupKeysKeyboard.java`, `KeyPreviewChoreographer.java`, `KeyPreviewDrawParams.java`). Was eine eigene Taste hat, steht ab Werk nicht noch einmal da, darum haben u und o die Ziffern.
@@ -77,6 +78,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Weitere Apps:** eine Seite mit Verweisen auf die anderen Apps von Reis wie Nudel im Play Store (`OurApps.kt`). Die Namen und Symbole dieser Apps (`drawable-nodpi/app_*.webp`), der Name „Reis wie Nudel“ und das Symbol dieser App sind Kennzeichen. Nach Abschnitt 7 Buchstabe e der GPL geben wir keine Rechte, sie als Kennzeichen zu nutzen.
 - **Wörterbuch Englisch (USA):** wieder das unveränderte aus Android, ohne die Ergänzungen von OpenBoard.
 - **Querformat:** Eine Kamera in der oberen Hälfte des Bildschirms macht die Tastatur nicht mehr schmaler (`ResourceUtils.java`).
+- **Pfeiltasten:** Die Taste dafür neben der Leertaste ist ab Werk aus (`Defaults.kt`, 31.12.2026).
 - **Passwortmanager:** Ihre Vorschläge sind auch in Feldern ohne Wortvorschläge zu sehen, die Werkzeugleiste klappt dafür weg (`SuggestionStripView.kt`, 31.12.2026).
 - **Vibration** ab Werk auch bei „Nicht stören“ (`Defaults.kt`).
 - **Erster Buchstabe:** in leeren Feldern immer groß, außer bei Passwörtern, Mail- und Webadressen (`InputTypeUtils.withFirstLetterUpperCase`).

@@ -22,6 +22,7 @@ import de.reiswienudel.tastatur.AndroidBackup
 import de.reiswienudel.tastatur.CorrectionStrength
 import de.reiswienudel.tastatur.DictionaryChecksum
 import de.reiswienudel.tastatur.Replacements
+import de.reiswienudel.tastatur.MixUps
 import de.reiswienudel.tastatur.TouchSpots
 import helium314.keyboard.dictionarypack.DictionaryPackConstants
 import helium314.keyboard.keyboard.KeyboardSwitcher
@@ -367,7 +368,7 @@ private val otherSettings = mapOf(
     String::class.java to listOf(
         Settings.PREF_TOOLBAR_KEYS, Settings.PREF_PINNED_TOOLBAR_KEYS, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS, Settings.PREF_ENABLED_SUBTYPES,
         Settings.PREF_EMOJI_SKIN_TONE, Settings.PREF_ICON_STYLE, Settings.PREF_THEME_COLORS_NIGHT, Settings.PREF_LAYOUT_PREFIX,
-        Settings.PREF_SAVED_APP_SUBTYPE_PREFIX, Settings.PREF_USER_COLORS_PREFIX, Settings.PREF_USER_ALL_COLORS_PREFIX, Replacements.ALL, TouchSpots.ALL,
+        Settings.PREF_SAVED_APP_SUBTYPE_PREFIX, Settings.PREF_USER_COLORS_PREFIX, Settings.PREF_USER_ALL_COLORS_PREFIX, Replacements.ALL, TouchSpots.ALL, MixUps.ALL,
     ),
 )
 
