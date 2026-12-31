@@ -1,11 +1,11 @@
 #!/bin/sh
 # Prüft auf einem Emulator die Sicherung durch Android selbst: sichern, App löschen, neu installieren, zurückholen.
 # Benutzt die eingebaute Übungsablage von Android, nichts geht zu Google. Löscht die Daten der Testfassung auf dem Emulator!
-# Aufruf: sh tools/android-sicherung.sh <datei.apk> [verschluesselt|umzug|offen]
+# Aufruf: sh tools/android-sicherung.sh <datei.apk> [verschluesselt|umzug|offen] [paketname]
 set -eu
 apk="${1:?Pfad zur APK fehlt}"
 adb="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb -e"
-app=de.reiswienudel.tastatur.debug
+app="${3:-de.reiswienudel.tastatur.debug}"
 case "${2:-verschluesselt}" in
     verschluesselt) how='is_encrypted=true' ;;
     umzug) how='is_device_transfer=true' ;;

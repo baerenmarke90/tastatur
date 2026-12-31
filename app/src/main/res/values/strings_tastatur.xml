@@ -30,6 +30,7 @@
     <string name="our_notes">Notes and checklists</string>
     <string name="our_mail">Email and inbox</string>
     <string name="our_contacts">Address book with sync</string>
+    <string name="our_calculator">Calculator with notes and history</string>
     <string name="about_title">About the app</string>
     <string name="about_version">Version</string>
     <string name="about_origin">Origin</string>

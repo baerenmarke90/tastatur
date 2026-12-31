@@ -46,6 +46,7 @@ import helium314.keyboard.latin.WordComposer
 import helium314.keyboard.latin.common.StringUtils
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
+import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.prefs
 import java.util.Locale
 import helium314.keyboard.event.Event
@@ -604,6 +605,83 @@ class DeviceTest {
             assertTrue("$wrong", wrong.isEmpty())
         } finally {
             shell(if (service.isEmpty() || service == "null") "settings delete secure autofill_service" else "settings put secure autofill_service $service")
+        }
+    }
+
+    /** Kein Test: Nimmt die Bilder für den Store auf, nur mit „-e bilder satz,wischen“. Aufgerufen von docs/store/bilder.py, das auch Größe, Sprache und hell oder dunkel einstellt. */
+    @Test fun Bilder_fuer_den_Store() {
+        val given = InstrumentationRegistry.getArguments()
+        val names = given.getString("bilder")?.split(",").orEmpty()
+        assumeTrue(names.isNotEmpty())
+        val german = given.getString("sprache") == "de"
+        val tablet = given.getString("tablet") == "ja"
+        val folder = File(context.filesDir, "bilder").apply { mkdirs() }
+        fun picture(name: String) {
+            SystemClock.sleep(700)
+            File(folder, "$name.png").outputStream().use { ui.takeScreenshot()!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        fun type(text: String) = text.forEach { letter ->
+            waitFor("Taste $letter") { placeOrNull("$letter") ?: placeOrNull(letter.uppercase()) }.let { touch(it.exactCenterX(), it.exactCenterY()) }
+            SystemClock.sleep(60)
+        }
+        fun talk(vararg lines: String) {
+            context.prefs().edit(commit = true) { putBoolean(Settings.PREF_AUTO_CAP, true) }
+            context.startActivity(Intent(context, MessageActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("texte", lines))
+            waitFor("Feld") { field("nachricht") }
+            SystemClock.sleep(800)
+            val at = Rect().also { field("nachricht")!!.getBoundsInScreen(it) }
+            touch(at.exactCenterX(), at.exactCenterY())
+            waitFor("Tastatur") { keyboard() }
+            tools.runOnMainSync {
+                val switcher = KeyboardSwitcher.getInstance()
+                SubtypeSettings.getResourceSubtypesForLocale(if (german) Locale.GERMANY else Locale.US).ifEmpty { SubtypeSettings.getResourceSubtypesForLocale(Locale.GERMAN) }.first().let(switcher::switchToSubtype)
+                switcher.setKeyboardShape(if (tablet) KeyboardShape.SPLIT else KeyboardShape.FULL)
+            }
+            SystemClock.sleep(4000) // Wörter und Netz laden
+        }
+        if ("satz" in names) {
+            if (german) talk("Kommst du heute Abend?", "Ja, ich bin um sieben da") else talk("Are you coming tonight?", "Yes, I will be there at seven")
+            type(if (german) "Super, bis spätre" else "Great, see you tomorow")
+            picture("satz")
+        }
+        if ("wischen" in names) {
+            if (german) talk("Wann wollen wir los?") else talk("When do we leave?")
+            val points = (if (german) "morgen" else "morning").map { letter -> waitFor("$letter") { placeOrNull("$letter") ?: placeOrNull(letter.uppercase()) } }
+            val down = SystemClock.uptimeMillis()
+            event(MotionEvent.ACTION_DOWN, points[0].exactCenterX(), points[0].exactCenterY(), down)
+            points.zipWithNext { from, to ->
+                for (step in 1..8) {
+                    SystemClock.sleep(10)
+                    event(MotionEvent.ACTION_MOVE, from.exactCenterX() + (to.exactCenterX() - from.exactCenterX()) * step / 8, from.exactCenterY() + (to.exactCenterY() - from.exactCenterY()) * step / 8, down)
+                }
+            }
+            val screen = ui.takeScreenshot()!! // sofort, die Spur verblasst
+            event(MotionEvent.ACTION_UP, points.last().exactCenterX(), points.last().exactCenterY(), down)
+            File(folder, "wischen.png").outputStream().use { screen.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        if ("emoji" in names) {
+            if (german) talk("Was soll ich mitbringen?") else talk("What should I bring?")
+            type(if (german) "Kaffee" else "Coffee")
+            picture("emoji")
+        }
+        if ("daten" in names) {
+            context.startActivity(Intent(context, helium314.keyboard.settings.SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            SystemClock.sleep(2500)
+            val title = if (german) "Über die App" else "About the app"
+            fun entry() = ui.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.firstNotNullOfOrNull { it.root?.find(title) }?.let { node -> Rect().also(node::getBoundsInScreen) }?.takeIf { it.height() > 20 }
+            val size = context.resources.displayMetrics
+            for (i in 1..6) {
+                if (entry() != null) break
+                val x = size.widthPixels / 2f
+                val down = SystemClock.uptimeMillis()
+                event(MotionEvent.ACTION_DOWN, x, size.heightPixels * .75f, down)
+                for (step in 1..20) event(MotionEvent.ACTION_MOVE, x, size.heightPixels * (.75f - .02f * step), down).also { SystemClock.sleep(12) }
+                event(MotionEvent.ACTION_UP, x, size.heightPixels * .35f, down)
+                SystemClock.sleep(900)
+            }
+            waitFor("Eintrag $title") { entry() }.let { touch(it.exactCenterX(), it.exactCenterY()) }
+            SystemClock.sleep(1200)
+            picture("daten")
         }
     }
 

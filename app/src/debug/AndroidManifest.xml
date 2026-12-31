@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application>
         <!-- Nur in der Testfassung: Felder aller Art zum Ausprobieren. -->
         <activity
             android:name="de.reiswienudel.tastatur.FieldsActivity"
             android:exported="true"
             android:label="Testfelder"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Hintergrund für die Bilder im Store. -->
+        <activity
+            android:name="de.reiswienudel.tastatur.MessageActivity"
+            android:exported="true"
+            android:label="Testgespräch"
             android:windowSoftInputMode="adjustResize" />
         <!-- Eigener Prozess wie eine fremde App. -->
         <activity
@@ -19,7 +25,8 @@
             android:name="de.reiswienudel.tastatur.TestAutofillService"
             android:exported="true"
             android:label="Testzugang"
-            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE"
+            tools:targetApi="r">
             <intent-filter>
                 <action android:name="android.service.autofill.AutofillService" />
             </intent-filter>

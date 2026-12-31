@@ -35,6 +35,7 @@ object OurApps {
         App("Notoli", R.string.our_notes, "de.reiswienudel.notizen", R.drawable.app_notoli),
         App("Senpli", R.string.our_mail, "de.reiswienudel.mail", R.drawable.app_senpli),
         App("Kontakte", R.string.our_contacts, "de.reiswienudel.kontakte", R.drawable.app_kontakte),
+        App("Rechner", R.string.our_calculator, "de.reiswienudel.rechner", R.drawable.app_rechner),
     )
     const val STORE = "https://play.google.com/store/apps/"
     const val EVERYTHING = STORE + "developer?id=Reis+wie+Nudel+%7C+Philipp+Reis"

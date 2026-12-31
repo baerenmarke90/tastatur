@@ -30,6 +30,7 @@
     <string name="our_notes">Notizen und Checklisten</string>
     <string name="our_mail">E-Mail und Posteingang</string>
     <string name="our_contacts">Adressbuch mit Abgleich</string>
+    <string name="our_calculator">Taschenrechner mit Notizen und Verlauf</string>
     <string name="about_title">Über die App</string>
     <string name="about_version">Version</string>
     <string name="about_origin">Herkunft</string>
