@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Changed on 2026-12-29 for this app, see NOTICE.md.
+// Changed on 2026-12-29 and 2026-12-31 for this app, see NOTICE.md.
 package helium314.keyboard.latin.utils
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -12,7 +15,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import helium314.keyboard.latin.define.DebugFlags
 import java.util.regex.Pattern
 import kotlin.text.split
@@ -134,17 +139,31 @@ object FoldableUtils {
             }
         }
 
+        private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        private var sensor: Sensor? = null
+
+        // Nobody needs the angle while the screen is off, and the sensor would use the battery all the time.
+        private val screenReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = listen(intent.action == Intent.ACTION_SCREEN_ON)
+        }
+
+        /** The sensor tells its current angle right after registering, so folding with the screen off is not missed. */
+        private fun listen(on: Boolean) {
+            sensorManager.unregisterListener(sensorListener)
+            if (on) sensor?.let { sensorManager.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_UI) }
+        }
+
         init {
             // The sensor knows best. The string may be there without telling the state, and then never changes.
-            val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-            val hinge = hingeSensor(sm)
-            val namedHinge = if (hinge == null) sm.getSensorList(Sensor.TYPE_ALL).firstOrNull { it.name == "hinge_angle" } else null
+            val hinge = hingeSensor(sensorManager)
+            val namedHinge = if (hinge == null) sensorManager.getSensorList(Sensor.TYPE_ALL).firstOrNull { it.name == "hinge_angle" } else null
             val featureString = getFeatureString(context)
-            if (hinge != null) {
-                sm.registerListener(sensorListener, hinge, SensorManager.SENSOR_DELAY_UI)
-            } else if (namedHinge != null) {
-                sensorRange = namedHinge.maximumRange
-                sm.registerListener(sensorListener, namedHinge, SensorManager.SENSOR_DELAY_UI)
+            sensor = hinge ?: namedHinge
+            if (namedHinge != null) sensorRange = namedHinge.maximumRange
+            if (sensor != null) {
+                val screen = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+                ContextCompat.registerReceiver(context, screenReceiver, screen, ContextCompat.RECEIVER_NOT_EXPORTED)
+                listen((context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive)
             } else if (featureString != null) {
                 context.contentResolver.registerContentObserver(displayFeaturesUri, false, featureStringObserver)
                 isFolded = extractFoldedState(featureString)
@@ -154,8 +173,8 @@ object FoldableUtils {
 
         fun unregister(context: Context) {
             context.contentResolver.unregisterContentObserver(featureStringObserver)
-            val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-            sm.unregisterListener(sensorListener)
+            if (sensor != null) context.unregisterReceiver(screenReceiver)
+            listen(false)
         }
     }
 }

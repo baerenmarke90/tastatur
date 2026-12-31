@@ -31,6 +31,17 @@
     <string name="our_mail">E-Mail und Posteingang</string>
     <string name="our_contacts">Adressbuch mit Abgleich</string>
     <string name="our_calculator">Taschenrechner mit Notizen und Verlauf</string>
+    <string name="rate_title">Tastatur bewerten</string>
+    <string name="rate_sub">Öffnet unsere Seite im Play Store</string>
+    <string name="report_title">Problem melden</string>
+    <string name="report_sub">Schreibt eine E-Mail an uns</string>
+    <string name="report_explain">Deine Mail-App öffnet sich mit diesem Text. Schreib dazu, was passiert ist, und schick die Mail selbst ab. Was du getippt hast und was die Tastatur gelernt hat, steht nicht darin.</string>
+    <string name="report_subject">Tastatur %1$s: Problem</string>
+    <string name="report_body">Was ist passiert?\n\n\nTastatur: %1$s\nAndroid: %2$s\nGerät: %3$s\nSprache der Tastatur: %4$s</string>
+    <string name="report_open_mail">Mail-App öffnen</string>
+    <string name="report_no_mail">Keine Mail-App gefunden</string>
+    <string name="report_no_mail_text">Kopiere Adresse und Text und schick sie von einem anderen Gerät oder im Browser.</string>
+    <string name="report_copy">Kopieren</string>
     <string name="about_title">Über die App</string>
     <string name="about_version">Version</string>
     <string name="about_origin">Herkunft</string>

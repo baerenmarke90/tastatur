@@ -31,6 +31,17 @@
     <string name="our_mail">Email and inbox</string>
     <string name="our_contacts">Address book with sync</string>
     <string name="our_calculator">Calculator with notes and history</string>
+    <string name="rate_title">Rate this keyboard</string>
+    <string name="rate_sub">Opens our page in the Play Store</string>
+    <string name="report_title">Report a problem</string>
+    <string name="report_sub">Writes an email to us</string>
+    <string name="report_explain">Your mail app opens with this text. Add what happened and send the email yourself. What you typed and what the keyboard has learned is not in it.</string>
+    <string name="report_subject">Keyboard %1$s: problem</string>
+    <string name="report_body">What happened?\n\n\nKeyboard: %1$s\nAndroid: %2$s\nDevice: %3$s\nKeyboard language: %4$s</string>
+    <string name="report_open_mail">Open mail app</string>
+    <string name="report_no_mail">No mail app found</string>
+    <string name="report_no_mail_text">Copy the address and the text and send them from another device or in the browser.</string>
+    <string name="report_copy">Copy</string>
     <string name="about_title">About the app</string>
     <string name="about_version">Version</string>
     <string name="about_origin">Origin</string>

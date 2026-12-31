@@ -38,6 +38,8 @@ object OurApps {
         App("Rechner", R.string.our_calculator, "de.reiswienudel.rechner", R.drawable.app_rechner),
     )
     const val STORE = "https://play.google.com/store/apps/"
+    /** Unsere eigene Seite. Die Testfassung führt ebenfalls zur veröffentlichten Tastatur. Googles Bewertungsfenster passt nicht zur GPL. */
+    const val RATE = STORE + "details?id=de.reiswienudel.tastatur"
     const val EVERYTHING = STORE + "developer?id=Reis+wie+Nudel+%7C+Philipp+Reis"
 }
 

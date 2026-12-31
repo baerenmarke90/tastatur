@@ -2,7 +2,10 @@
 package de.reiswienudel.tastatur
 
 import android.app.Application
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -34,6 +37,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
+import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.SubtypeSettings
@@ -220,6 +224,47 @@ class ScreensTest {
             assertEquals("https://play.google.com/store/apps/details?id=${app.id}", shadowOf(context as Application).nextStartedActivity.dataString)
         }
         assertEquals(OurApps.all.size, OurApps.all.map { it.id }.toSet().size)
+    }
+
+    /** Die Testfassung führt zur veröffentlichten Tastatur. Gefragt wird vorher nichts. */
+    @Test fun Tastatur_bewerten_oeffnet_unsere_Seite() {
+        initPreview(context)
+        rule.setContent { AppTheme(dark = false) { SettingsNavHost({}) } }
+        rule.onNodeWithText("Tastatur bewerten").performScrollTo().performClick()
+        assertEquals("https://play.google.com/store/apps/details?id=de.reiswienudel.tastatur", shadowOf(context as Application).nextStartedActivity.dataString)
+    }
+
+    /** Der ganze Text steht vorher da, und er enthält genau diese Zeilen: nichts Getipptes, nichts Gelerntes. */
+    @Test fun Problem_melden_zeigt_den_Text_und_oeffnet_die_Mail_App() {
+        initPreview(context)
+        val text = "Was ist passiert?\n\n\nTastatur: ${BuildConfig.VERSION_NAME}\nAndroid: ${Build.VERSION.RELEASE}\n" +
+            "Gerät: ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}\nSprache der Tastatur: " +
+            SubtypeSettings.getSelectedSubtype(context.prefs()).locale().getDisplayName(Locale.GERMANY)
+        rule.setContent { AppTheme(dark = false) { SettingsNavHost({}) } }
+        rule.onNodeWithText("Problem melden").performScrollTo().performClick()
+        rule.onNode(hasText(text, substring = true)).assertExists()
+        assertEquals(null, shadowOf(context as Application).nextStartedActivity)
+        rule.onNodeWithText("Mail-App öffnen").performClick()
+        val mail = shadowOf(context as Application).nextStartedActivity
+        assertEquals(Intent.ACTION_SENDTO, mail.action)
+        assertEquals("mailto:kontakt@reiswienudel.de", mail.dataString)
+        assertEquals("Tastatur ${BuildConfig.VERSION_NAME}: Problem", mail.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals(text, mail.getStringExtra(Intent.EXTRA_TEXT))
+        rule.onNodeWithText("Mail-App öffnen").assertDoesNotExist()
+    }
+
+    @Test fun Problem_melden_ohne_Mail_App_bietet_das_Kopieren_an() {
+        initPreview(context)
+        shadowOf(context as Application).checkActivities(true)
+        rule.setContent { AppTheme(dark = false) { SettingsNavHost({}) } }
+        rule.onNodeWithText("Problem melden").performScrollTo().performClick()
+        rule.onNodeWithText("Mail-App öffnen").performClick()
+        rule.onNodeWithText("Keine Mail-App gefunden").assertIsDisplayed()
+        rule.onNodeWithText("Kopieren").performClick()
+        val copied = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        assertEquals(ProblemReport.everything(context), copied)
+        assertTrue(copied.startsWith("kontakt@reiswienudel.de\n"))
+        rule.onNodeWithText("Keine Mail-App gefunden").assertDoesNotExist()
     }
 
     @Test fun Info_nennt_Herkunft_und_Lizenzen() {

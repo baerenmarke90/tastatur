@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Am 29. und 30.12.2026 geändert: Gruppen aus Parts.kt, Aufteilung aus Pages.kt, Symbole von Lucide, Feld zum Ausprobieren, Hinweis auf die Einrichtung.
+// Am 29., 30. und 31.12.2026 geändert: Gruppen aus Parts.kt, Aufteilung aus Pages.kt, Symbole von Lucide, Feld zum Ausprobieren, Hinweis auf die Einrichtung, Bewerten und Problem melden.
 package helium314.keyboard.settings.screens
 
 import androidx.annotation.DrawableRes
@@ -20,6 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -30,11 +34,14 @@ import de.reiswienudel.tastatur.Headline
 import de.reiswienudel.tastatur.KeyboardStatus
 import de.reiswienudel.tastatur.Line
 import de.reiswienudel.tastatur.Look
+import de.reiswienudel.tastatur.OurApps
 import de.reiswienudel.tastatur.Page
+import de.reiswienudel.tastatur.ProblemReportDialog
 import de.reiswienudel.tastatur.Segments
 import de.reiswienudel.tastatur.Symbol
 import de.reiswienudel.tastatur.TryField
 import de.reiswienudel.tastatur.TypingLogEntry
+import de.reiswienudel.tastatur.openLink
 import de.reiswienudel.tastatur.rememberKeyboardStatus
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils.displayName
@@ -59,6 +66,9 @@ fun MainSettingsScreen(
         title = stringResource(R.string.english_ime_name),
         settings = emptyList(),
     ) {
+        val context = LocalContext.current
+        var reporting by rememberSaveable { mutableStateOf(false) }
+        if (reporting) ProblemReportDialog { reporting = false }
         val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
         Column(Modifier.verticalScroll(rememberScrollState())) {
             AnimatedVisibility(
@@ -99,6 +109,8 @@ fun MainSettingsScreen(
                 { SettingsActivity.settingsContainer[AndroidBackup.ON]?.Preference() },
                 { Entry(Page.EXPERTS, R.drawable.lucide_settings, open) },
                 { Entry(R.string.our_apps_title, R.drawable.lucide_external_link, stringResource(R.string.our_apps_sub)) { open(SettingsDestination.OurApps) } },
+                { Entry(R.string.rate_title, R.drawable.page_rate, stringResource(R.string.rate_sub)) { context.openLink(OurApps.RATE) } },
+                { Entry(R.string.report_title, R.drawable.page_report, stringResource(R.string.report_sub)) { reporting = true } },
                 { Entry(R.string.about_title, R.drawable.lucide_info) { open(SettingsDestination.About) } },
             )
             Spacer(Modifier.navigationBarsPadding().height(24.dp))
