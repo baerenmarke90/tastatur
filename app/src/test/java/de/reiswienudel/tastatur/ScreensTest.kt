@@ -267,6 +267,16 @@ class ScreensTest {
         rule.onNodeWithText("Keine Mail-App gefunden").assertDoesNotExist()
     }
 
+    /** Manche Mail-Apps lassen Betreff und Text weg, darum ist der Knopf immer da. */
+    @Test fun Problem_melden_laesst_sich_immer_kopieren() {
+        initPreview(context)
+        rule.setContent { AppTheme(dark = false) { SettingsNavHost({}) } }
+        rule.onNodeWithText("Problem melden").performScrollTo().performClick()
+        rule.onNodeWithText("Text kopieren").performClick()
+        assertEquals(ProblemReport.everything(context), context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString())
+        assertEquals(null, shadowOf(context as Application).nextStartedActivity)
+    }
+
     @Test fun Info_nennt_Herkunft_und_Lizenzen() {
         rule.setContent { AppTheme(dark = false) { AboutScreen({}, {}) } }
         rule.onNode(hasText("HeliBoard", substring = true)).performScrollTo().assertIsDisplayed()

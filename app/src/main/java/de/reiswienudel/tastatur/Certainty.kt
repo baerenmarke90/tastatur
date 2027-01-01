@@ -82,12 +82,15 @@ object Certainty {
      */
     fun dropUnlikely(suggestions: MutableList<SuggestedWordInfo>, typed: String, pairs: WordPairs, previous: String?, frequency: (String) -> Int) {
         val first = suggestions.firstOrNull() ?: return
-        if (first.mScore < SAME_LETTERS_WEIGHED || !first.isFromMain || first.mWord == typed || first.isKindOf(SuggestedWordInfo.KIND_WHITELIST) || !pairs.knows(previous) || frequency(typed) >= 0) return
+        if (first.mScore < SAME_LETTERS_WEIGHED || !first.isFromMain || first.mWord == typed || first.isKindOf(SuggestedWordInfo.KIND_WHITELIST) || !pairs.knows(previous) || isWord(typed, frequency)) return
         fun share(info: SuggestedWordInfo) = pairs.share(info.mWord, previous, frequency(info.mWord))
         val here = share(first)
         if (suggestions.none { it.mScore in GOOD_OTHER_WORD..<SAME_LETTERS_WEIGHED && it.isFromMain && frequency(it.mWord) >= 0 && share(it) > MUCH_MORE * here }) return
         suggestions.removeAll { it.mScore >= SAME_LETTERS_WEIGHED && it.isFromMain && share(it) <= here }
     }
+
+    /** "Sie" at the beginning of a sentence is a word, although the dictionary only has "sie". */
+    private fun isWord(typed: String, frequency: (String) -> Int) = frequency(typed) >= 0 || frequency(typed.replaceFirstChar { it.lowercaseChar() }) >= 0
 
     /** "ich turne", "ich turn": the dictionary only has "turnen", but these are right, too. */
     fun isVerbForm(typed: String, locale: Locale, frequency: (String) -> Int): Boolean {

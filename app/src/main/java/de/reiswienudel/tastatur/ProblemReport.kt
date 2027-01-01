@@ -79,6 +79,9 @@ fun ProblemReportDialog(onClose: () -> Unit) {
             )
         },
         scrollContent = true,
+        // Manche Mail-Apps übernehmen nur die Adresse und lassen den Text weg
+        onNeutral = { ProblemReport.copy(context) },
+        neutralButtonText = if (noMail) null else stringResource(R.string.report_copy_text),
         confirmButtonText = stringResource(if (noMail) R.string.report_copy else R.string.report_open_mail),
     )
 }

@@ -506,6 +506,11 @@ public class Key implements Comparable<Key> {
         mHitBox.top = params.mTopPadding;
     }
 
+    /** Who touches the gap above the first row means the key below it, and not a suggestion. */
+    public void reachToTop() {
+        mHitBox.top = 0;
+    }
+
     public void markAsBottomEdge(final KeyboardParams params) {
         mHitBox.bottom = params.mOccupiedHeight + params.mBottomPadding;
     }

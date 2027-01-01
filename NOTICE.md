@@ -78,6 +78,7 @@ Das Logo der Vorlage (CC BY-SA 4.0) ist nicht enthalten, die Lizenzdatei bleibt 
 - **Weitere Apps:** eine Seite mit Verweisen auf die anderen Apps von Reis wie Nudel im Play Store (`OurApps.kt`). Die Namen und Symbole dieser Apps (`drawable-nodpi/app_*.webp`), der Name „Reis wie Nudel“ und das Symbol dieser App sind Kennzeichen. Nach Abschnitt 7 Buchstabe e der GPL geben wir keine Rechte, sie als Kennzeichen zu nutzen.
 - **Bewerten und Problem melden:** zwei Zeilen in den Einstellungen (`MainSettingsScreen.kt`, 31.12.2026). „Problem melden“ öffnet die Mail-App mit einem Text, den man vorher sieht (`ProblemReport.kt`).
 - **Akku bei Falthandys:** Der Sensor am Scharnier läuft nur, solange der Bildschirm an ist (`FoldableUtils.kt`, 31.12.2026).
+- **Streifen über der obersten Reihe:** Wer dort hintippt, meint die Taste darunter. In der Vorlage wählte das einen Vorschlag (`InputView.java`, `KeyboardSwitcher.java`, `KeyboardBuilder.kt`, `Key.java`, 01.01.2027).
 - **Wörterbuch Englisch (USA):** wieder das unveränderte aus Android, ohne die Ergänzungen von OpenBoard.
 - **Querformat:** Eine Kamera in der oberen Hälfte des Bildschirms macht die Tastatur nicht mehr schmaler (`ResourceUtils.java`).
 - **Pfeiltasten:** Die Taste dafür neben der Leertaste ist ab Werk aus (`Defaults.kt`, 31.12.2026).

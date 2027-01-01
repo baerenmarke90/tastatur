@@ -68,8 +68,10 @@ public class Messen {
     static final boolean FORM = !"aus".equals(System.getProperty("form")), FERN = !"aus".equals(System.getProperty("fern"));
     /** „ich turne“, „ich turn“: Die Form steht nicht im Wörterbuch, aber die Grundform */
     static boolean verbform(String t) { return FORM && t.length() >= 4 && prob(t) < 0 && prob(Character.toUpperCase(t.charAt(0)) + t.substring(1)) < 0 && prob(t + (t.endsWith("e") ? "n" : "en")) >= 0; }
+    /** auch „Sie“ am Satzanfang, obwohl im Wörterbuch nur „sie“ steht */
+    static boolean bekannt(String t) { return prob(t) >= 0 || prob(Character.toLowerCase(t.charAt(0)) + t.substring(1)) >= 0; }
     /** Ein Wort mit denselben Buchstaben, das hier so gut wie nie steht, gegen eins, das hier ständig steht */
-    static List<Info> abwegig(String typed, List<Info> l, String vor) { if (!FERN || paare == null || vor == null || l.isEmpty() || !paare.davor.containsKey(vor.toLowerCase()) || prob(typed) >= 0) return l; Info f = l.get(0); if (f.score < 850000 || f.word.equals(typed)) return l;
+    static List<Info> abwegig(String typed, List<Info> l, String vor) { if (!FERN || paare == null || vor == null || l.isEmpty() || !paare.davor.containsKey(vor.toLowerCase()) || bekannt(typed)) return l; Info f = l.get(0); if (f.score < 850000 || f.word.equals(typed)) return l;
         double hier = paare.anteil(f.word, vor, prob(f.word)); for (Info i : l) if (i.score < 850000 && i.score >= 450000 && prob(i.word) >= 0 && paare.anteil(i.word, vor, prob(i.word)) > 1000 * hier) { List<Info> r = new ArrayList<>(l); r.removeIf(q -> q.score >= 850000 && paare.anteil(q.word, vor, prob(q.word)) <= hier); return r; } return l; }
     static final boolean HALB = !"aus".equals(System.getProperty("halb"));
     static double[] platz(char c) { String[] r = {"qwertzuiopü", "asdfghjklöä", "yxcvbnm"}; for (int i = 0; i < 3; i++) { int j = r[i].indexOf(c); if (j >= 0) return new double[]{i == 2 ? 1.65 + j * 1.1 : j, i}; } return null; }
@@ -115,7 +117,7 @@ public class Messen {
     /** zwei Nachbarbuchstaben vertauscht, sonst gleich */
     static boolean dreher(String a, String b) { if (a.length() != b.length()) return false; int i = 0; while (i < a.length() && a.charAt(i) == b.charAt(i)) i++; return i + 1 < a.length() && a.charAt(i) == b.charAt(i + 1) && a.charAt(i + 1) == b.charAt(i) && a.substring(i + 2).equals(b.substring(i + 2)); }
     /** klein getippt, aber es gibt nur ein seltenes kurzes Wort mit Großbuchstaben oder Umlaut: ein häufiges anderes ist wahrscheinlicher */
-    static List<Info> exoten(String typed, List<Info> l) { if (EXOT == 0 || typed.length() > 4) return l; Info f = l.isEmpty() ? null : l.get(0); if (f == null || f.score < 1000000 || f.word.equals(typed) || prob(f.word) > EXOT || l.stream().anyMatch(i -> i.word.equals(typed))) return l;
+    static List<Info> exoten(String typed, List<Info> l) { if (EXOT == 0 || typed.length() > 4 || !typed.equals(typed.toLowerCase())) return l; Info f = l.isEmpty() ? null : l.get(0); if (f == null || f.score < 1000000 || f.word.equals(typed) || prob(f.word) > EXOT || l.stream().anyMatch(i -> i.word.equals(typed))) return l;
         if (l.stream().noneMatch(i -> i.score < 1000000 && i.score >= NAH * 1000 && prob(i.word) >= OFT)) return l; List<Info> r = new ArrayList<>(l); r.removeIf(i -> i.score >= 1000000 && prob(i.word) <= EXOT); return r; }
     static List<Info> umlaute(String typed, List<Info> l1) { List<Info> l = exoten(typed, l1), r = new ArrayList<>(); for (Info i : l) r.add(new Info(i.word, i.score - abzug(typed, i) + (i.score < 1000000 && dreher(typed.toLowerCase(), i.word.toLowerCase()) ? DREH * 1000 : 0), i.kind)); r.sort((a, b) -> Integer.compare(b.score, a.score)); return r; }
     static Paare paare; static final int EINZELN = Integer.getInteger("einzeln", 50000);

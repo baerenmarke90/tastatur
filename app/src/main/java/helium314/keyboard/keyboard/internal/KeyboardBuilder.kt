@@ -316,7 +316,7 @@ open class KeyboardBuilder<KP : KeyboardParams>(protected val mContext: Context,
             mLeftEdge = false
         }
         if (mTopEdge) {
-            key.markAsTopEdge(mParams)
+            key.reachToTop()
         }
         if (!key.isSpacer) {
             mRightEdgeKey = key

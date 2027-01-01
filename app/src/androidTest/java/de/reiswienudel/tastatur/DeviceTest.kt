@@ -39,6 +39,7 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.FoldableUtils
 import kotlinx.coroutines.runBlocking
 import androidx.core.content.edit
+import helium314.keyboard.latin.DictionaryFacilitator
 import helium314.keyboard.latin.InputAttributes
 import helium314.keyboard.latin.NgramContext
 import helium314.keyboard.latin.SuggestedWords
@@ -869,6 +870,30 @@ class DeviceTest {
             "$typed ".forEach { tap("$it") }
             assertText("$expected ", "send")
         }
+    }
+
+    /** Genau getippt bleibt genau so, auch mit dem großen Anfangsbuchstaben. Bis 0.2.20 wurde aus „Sie“ „Sei“. Echte Vertipper werden weiter verbessert. */
+    @Test fun am_Satzanfang_bleibt_Richtiges_und_Falsches_wird_verbessert() {
+        open("text")
+        (LatinIME::class.java.getDeclaredField("mDictionaryFacilitator").apply { isAccessible = true }.get(ime()) as DictionaryFacilitator).clearUserHistoryDictionary(context) // wer ein Wort schon gelernt hat, sieht den Fehler nicht
+        val right = listOf("Sie", "Mach", "Na", "Ach", "Geh", "Sag", "Gib", "Hör", "Denk", "Zeig", "Nehme", "Warm", "Englisch")
+        val wrong = listOf("Nihct" to "Nicht", "Abet" to "Aber", "Heite" to "Heute", "Morgeb" to "Morgen", "Vielleivht" to "Vielleicht", "Biite" to "Bitte")
+        for ((typed, expected) in right.map { it to it } + wrong) {
+            open("text")
+            SystemClock.sleep(400)
+            "$typed ".forEach { tap("$it") } // die erste Taste zeigt hier von selbst den großen Buchstaben
+            assertText("$expected ", "text")
+        }
+    }
+
+    /** Der schmale Streifen zwischen der obersten Reihe und den Vorschlägen gehört den Tasten. Bis 0.2.20 wählte er einen Vorschlag, aus „Antwort“ wurde „ä Wort“. */
+    @Test fun knapp_ueber_der_obersten_Reihe_trifft_die_Taste() {
+        open("send")
+        val top = IntArray(2).also { at -> tools.runOnMainSync { KeyboardSwitcher.getInstance().mainKeyboardView!!.getLocationOnScreen(at) } }[1]
+        "ant".forEach { tap("$it") }
+        assertText("ant", "send")
+        for (letter in "wtuz") touch(place("$letter").exactCenterX(), top + 1f)
+        assertText("antwtuz", "send")
     }
 
     /** Eine feste Wendung und eine selbst geschriebene. Angetippt stehen beide Wörter da. */

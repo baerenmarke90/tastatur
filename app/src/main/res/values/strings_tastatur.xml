@@ -42,6 +42,7 @@
     <string name="report_no_mail">No mail app found</string>
     <string name="report_no_mail_text">Copy the address and the text and send them from another device or in the browser.</string>
     <string name="report_copy">Copy</string>
+    <string name="report_copy_text">Copy text</string>
     <string name="about_title">About the app</string>
     <string name="about_version">Version</string>
     <string name="about_origin">Origin</string>

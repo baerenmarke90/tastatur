@@ -11,6 +11,9 @@ public class Saetze {
     static Set<String> frei = new HashSet<>();
     static Map<String, List<Messen.Info>> nachWort = new HashMap<>();
 
+    static final boolean SATZANFANG = !"aus".equals(System.getProperty("satzanfang"));
+    static String gross(String w) { return w.isEmpty() ? w : Character.toUpperCase(w.charAt(0)) + w.substring(1); }
+    static List<Tap> grossAnfangen(List<Tap> taps) { List<Tap> l = new ArrayList<>(taps); if (!l.isEmpty()) { Tap t = l.get(0); l.set(0, new Tap(Character.toUpperCase(t.c()), t.x(), t.y())); } return l; }
     static List<Messen.Info> fragen(List<Tap> taps, List<String> davor) {
         int n = taps.size(); int k = Math.min(3, Math.max(1, davor.size())); int[] cp = new int[48], xs = new int[Math.max(n, 1)], ys = new int[Math.max(n, 1)]; Arrays.fill(cp, -1);
         for (int i = 0; i < n; i++) { cp[i] = taps.get(i).c; xs[i] = taps.get(i).x; ys[i] = taps.get(i).y; }
@@ -49,14 +52,16 @@ public class Saetze {
     /** wie Suggest.shouldBeAutoCorrected und Certainty, mit den Wörtern davor */
     static String schreiben(String typed, List<Messen.Info> l0, List<String> davor, float c) {
         warum = ""; zuletzt = null;
-        if (frei.contains(typed) || Messen.verbform(typed)) return typed;
+        if (frei.contains(typed.toLowerCase()) || Messen.verbform(typed.toLowerCase())) return typed;
         var l = Messen.umlaute(typed, l0);
         if (paare != null) { String vor = davor.isEmpty() ? "^" : davor.get(davor.size() - 1); List<Messen.Info> r = new ArrayList<>();
             for (var i : l) if (i.score() < 1000000 || NEUEXOT == 0) r.add(new Messen.Info(i.word(), i.score() + (int) (1000 * GEWICHT * paare.mehr(i.word(), vor, Messen.prob(i.word()))), i.kind())); else r.add(i);
             r.sort((x, y) -> Integer.compare(y.score(), x.score())); l = Messen.abwegig(typed, r, vor);
             // nur groß oder klein: was hier häufiger ist
-            if (GROSS > 0 && !davor.isEmpty()) { String besser = typed; double best = paare.anteil(typed, vor, Messen.prob(typed)) * GROSS; boolean da = Messen.prob(typed) >= 0;
+            if (GROSS > 0 && !davor.isEmpty() && Character.isLowerCase(typed.charAt(0))) { String besser = typed; double best = paare.anteil(typed, vor, Messen.prob(typed)) * GROSS; boolean da = Messen.prob(typed) >= 0;
                 if (da) { String g = Character.toUpperCase(typed.charAt(0)) + typed.substring(1); if ((Messen.prob(g) >= 0 || paare.wort.containsKey(g)) && paare.anteil(g, vor, Messen.prob(g)) > best) return g; } } }
+        // am Satzanfang schreibt Suggest.kt alle Vorschläge groß und wirft doppelte weg
+        if (Character.isUpperCase(typed.charAt(0))) { List<Messen.Info> g = new ArrayList<>(); Set<String> da = new HashSet<>(); for (var i : l) if (da.add(gross(i.word()))) g.add(new Messen.Info(gross(i.word()), i.score(), i.kind())); l = g; }
         zuletzt = l;
         var same = l.stream().filter(i -> i.word().equals(typed)).findFirst().orElse(null);
         var first = l.stream().filter(i -> !i.word().equals(typed)).findFirst().orElse(null);
@@ -99,9 +104,9 @@ public class Saetze {
         float c = Float.parseFloat(a[4]); double streu = Double.parseDouble(a[5]), schlampig = Double.parseDouble(a[6]); int runden = Integer.parseInt(a[7]);
         int n = 0, vertippt = 0, gut = 0, stehen = 0, falsch = 0, kaputt = 0, gross = 0; Map<String, Integer> warumKaputt = new TreeMap<>(), liste = new TreeMap<>(); Random z = new Random(7);
         for (int r = 0; r < runden; r++) for (String line : Files.readAllLines(Path.of(a[2]))) { if (line.startsWith("#") || line.isBlank()) continue; String[] w = line.split(" "); List<String> davor = new ArrayList<>();
-            for (int i = 0; i < w.length; i++) { boolean komma = w[i].endsWith(","); String soll = komma ? w[i].substring(0, w[i].length() - 1) : w[i]; var taps = tippen(soll, streu, schlampig, z); StringBuilder b = new StringBuilder(); taps.forEach(q -> b.append(q.c)); String typed = b.toString();
-                var l0 = fragen(taps, davor); String nw = nachbarwort(typed, taps, l0, davor.isEmpty() ? "^" : davor.get(davor.size() - 1)), ist = nw != null ? nw : schreiben(typed, l0, davor, c); if (nw != null) warum = "Nachbar"; if (MUSTER && ist.equals(typed) && zuletzt != null && Messen.prob(typed) < 0) { String mu = muster.suche(typed, zuletzt); if (mu != null) { ist = mu; warum = "Muster"; if (mu.equalsIgnoreCase(soll)) musterGut++; else musterFalsch++; } } n++; boolean fehler = !typed.equals(soll.toLowerCase()), ok = ist.equalsIgnoreCase(soll);
-                if (fehler) { vertippt++; if (ok) gut++; else if (ist.equals(typed)) stehen++; else falsch++; } else if (!ok) { kaputt++; warumKaputt.merge(warum, 1, Integer::sum); }
+            for (int i = 0; i < w.length; i++) { boolean komma = w[i].endsWith(","); String soll = komma ? w[i].substring(0, w[i].length() - 1) : w[i]; var taps = tippen(soll, streu, schlampig, z); if (SATZANFANG && davor.isEmpty()) taps = grossAnfangen(taps); StringBuilder b = new StringBuilder(); taps.forEach(q -> b.append(q.c)); String typed = b.toString();
+                var l0 = fragen(taps, davor); String nw = nachbarwort(typed, taps, l0, davor.isEmpty() ? "^" : davor.get(davor.size() - 1)), ist = nw != null ? nw : schreiben(typed, l0, davor, c); if (nw != null) warum = "Nachbar"; if (MUSTER && ist.equals(typed) && zuletzt != null && Messen.prob(typed) < 0) { String mu = muster.suche(typed, zuletzt); if (mu != null) { ist = mu; warum = "Muster"; if (mu.equalsIgnoreCase(soll)) musterGut++; else musterFalsch++; } } n++; boolean fehler = !typed.toLowerCase().equals(soll.toLowerCase()), ok = ist.equalsIgnoreCase(soll);
+                if (fehler) { vertippt++; if (ok) gut++; else if (ist.equalsIgnoreCase(typed)) stehen++; else falsch++; } else if (!ok) { kaputt++; warumKaputt.merge(warum, 1, Integer::sum); }
                 if (ok && i > 0 && !ist.equals(soll)) gross++;
                 if (!ok) liste.merge((fehler ? ist.equals(typed) ? "stehen " : "falsch " : "KAPUTT ") + (i > 0 ? w[i - 1] : "^") + " | " + typed + " → " + ist + " statt " + soll + (fehler ? "" : " (" + warum + ")"), 1, Integer::sum);
                 else if (i > 0 && !ist.equals(soll)) liste.merge("GROSS " + w[i - 1] + " | " + typed + " → " + ist + " statt " + soll, 1, Integer::sum);

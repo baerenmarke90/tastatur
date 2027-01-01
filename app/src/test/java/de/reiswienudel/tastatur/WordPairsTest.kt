@@ -52,6 +52,19 @@ class WordPairsTest {
         assertEquals("nur", first("sag", "nur" to 450, "mir" to 400, from = Dictionary.TYPE_USER_HISTORY), "Gelerntes hat seine eigenen Punkte")
     }
 
+    /** Am Satzanfang schreibt die Tastatur den ersten Buchstaben groß, im Wörterbuch stehen diese Wörter nur klein. Bis 0.2.20 wurde so aus „Sie“ immer „Sei“. */
+    @Test fun genau_getippte_Woerter_bleiben_auch_am_Satzanfang() {
+        val frequency = { word: String -> mapOf("sie" to 214, "sei" to 198, "mach" to 150, "nach" to 222, "na" to 120, "an" to 225)[word] ?: -1 }
+        for ((typed, meant, other) in listOf(Triple("Sie", "sie", "sei"), Triple("Mach", "mach", "nach"), Triple("Na", "na", "an"))) for (previous in listOf("^", "glaube")) {
+            val all = listOf(meant to 1900, other to 600).mapTo(mutableListOf()) { (word, score) ->
+                SuggestedWordInfo(word, "", score * 1000, SuggestedWordInfo.KIND_CORRECTION, Dictionary.PhonyDictionary(Dictionary.TYPE_MAIN), SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+            }
+            Certainty.weighPairs(all, pairs, previous, frequency)
+            Certainty.dropUnlikely(all, typed, pairs, previous, frequency)
+            assertEquals(meant, all.first().mWord, "$typed nach $previous")
+        }
+    }
+
     @Test fun Abwegiges_macht_dem_Ueblichen_Platz() {
         val frequency = { word: String -> mapOf("Mohr" to 87, "mehr" to 205, "Dank" to 145, "dann" to 195)[word] ?: -1 }
         fun left(previous: String?, typed: String, vararg all: Pair<String, Int>) = all.mapTo(mutableListOf()) { (word, score) ->
