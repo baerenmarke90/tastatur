@@ -5,7 +5,6 @@ import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
 import helium314.keyboard.latin.dictionary.Dictionary
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.ln
 
 /**
@@ -19,9 +18,6 @@ object Certainty {
     private const val SAME_LETTERS_AND_COMMON = 1_620_000
     private const val GOOD_OTHER_WORD = 450_000
     private const val MIN_LEAD = 30_000
-    /** What is left of [SAME_LETTERS] at least after [weighPairs]. */
-    private const val SAME_LETTERS_WEIGHED = 850_000
-    private const val MUCH_MORE = 1000
     private const val CLEAR_LEAD = 100_000
     /** Below this nothing fits, even the best is only guessed. */
     private const val CLEAR_SCORE = -100_000
@@ -66,31 +62,6 @@ object Certainty {
     private fun SuggestedWordInfo.isExotic(typed: String, frequency: (String) -> Int) =
         mScore >= SAME_LETTERS && mWord != typed && isFromMain && !isKindOf(SuggestedWordInfo.KIND_WHITELIST) && frequency(mWord) <= RARE
     private val SuggestedWordInfo.isFromMain get() = mSourceDict?.mDictType == Dictionary.TYPE_MAIN
-
-    /** What fits to the word before and to everyday language counts more. Learned words and names keep their scores, they have their own. */
-    fun weighPairs(suggestions: MutableList<SuggestedWordInfo>, pairs: WordPairs, previous: String?, frequency: (String) -> Int) {
-        suggestions.replaceAll { info ->
-            if (!info.isFromMain || info.isKindOf(SuggestedWordInfo.KIND_WHITELIST)) info
-            else info.withScore(info.mScore + (WordPairs.WEIGHT * pairs.more(info.mWord, previous, frequency(info.mWord))).toInt())
-        }
-        suggestions.sortByDescending { it.mScore }
-    }
-
-    /**
-     * "nicht Mohr" is hardly ever written, "nicht mehr" all the time. The dictionary prefers the first one for "mohr", because the letters are the same.
-     * So it goes if another word that fits well is much more common after the word before.
-     */
-    fun dropUnlikely(suggestions: MutableList<SuggestedWordInfo>, typed: String, pairs: WordPairs, previous: String?, frequency: (String) -> Int) {
-        val first = suggestions.firstOrNull() ?: return
-        if (first.mScore < SAME_LETTERS_WEIGHED || !first.isFromMain || first.mWord == typed || first.isKindOf(SuggestedWordInfo.KIND_WHITELIST) || !pairs.knows(previous) || isWord(typed, frequency)) return
-        fun share(info: SuggestedWordInfo) = pairs.share(info.mWord, previous, frequency(info.mWord))
-        val here = share(first)
-        if (suggestions.none { it.mScore in GOOD_OTHER_WORD..<SAME_LETTERS_WEIGHED && it.isFromMain && frequency(it.mWord) >= 0 && share(it) > MUCH_MORE * here }) return
-        suggestions.removeAll { it.mScore >= SAME_LETTERS_WEIGHED && it.isFromMain && share(it) <= here }
-    }
-
-    /** "Sie" at the beginning of a sentence is a word, although the dictionary only has "sie". */
-    private fun isWord(typed: String, frequency: (String) -> Int) = frequency(typed) >= 0 || frequency(typed.replaceFirstChar { it.lowercaseChar() }) >= 0
 
     /** "ich turne", "ich turn": the dictionary only has "turnen", but these are right, too. */
     fun isVerbForm(typed: String, locale: Locale, frequency: (String) -> Int): Boolean {
@@ -216,28 +187,6 @@ object Certainty {
             above = row
         }
         return above[word.length]
-    }
-
-    /** How far the finger usually is from the middle of the key, as part of the key. */
-    private const val SPREAD = 0.3f
-    private const val MUCH_LIKELIER = 60
-
-    /**
-     * [typed] is a word, but so is another one with the key next to it, such as "sollen" and "wollen". The other one is meant if it fits much better to the word before,
-     * and the finger was not clearly on the typed key. [away] is the square of the distance of the finger from the middle of the key of a letter, for the letter at an index.
-     */
-    fun neighborWord(suggestions: List<SuggestedWordInfo>, typed: String, pairs: WordPairs, previous: String?, frequency: (String) -> Int, away: (Int, Char) -> Float?): SuggestedWordInfo? {
-        if (previous == "^" || !pairs.knows(previous) || typed.any { !it.isLowerCase() } || frequency(typed) < 0) return null
-        // upper and lower case together, this is not about them
-        fun share(word: String) = listOf(word.lowercase(), word.lowercase().replaceFirstChar { it.uppercaseChar() }).maxOf { pairs.share(it, previous, frequency(it)) }
-        val here = share(typed)
-        return suggestions.filter { it.isFromMain && it.mWord.length == typed.length }.mapNotNull { info ->
-            val other = info.mWord.lowercase()
-            val index = typed.indices.singleOrNull { typed[it] != other[it] } ?: return@mapNotNull null
-            val fromTyped = away(index, typed[index]) ?: return@mapNotNull null
-            val fromOther = away(index, other[index]) ?: return@mapNotNull null
-            info to share(other) / here * exp(-(fromOther - fromTyped) / (2 * SPREAD * SPREAD)).toDouble()
-        }.filter { it.second > MUCH_LIKELIER }.maxByOrNull { it.second }?.first
     }
 
     /** Whether another word fits almost as well as the first one. [suggestions] are without the typed word. */

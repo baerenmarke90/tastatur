@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 /**
  * Welche Taste jemand oft statt welcher trifft. Wer beim „e“ ständig das „w“ erwischt, meint mit „lwswn“ ziemlich sicher „lesen“, auch wenn zwei Buchstaben falsch sind.
  * Gemerkt wird je Paar von Tasten nur, wie oft das vorkam, nie ein Wort. Gehört zu [TouchSpots] und hat denselben Schalter.
- * Die Zahlen sind mit tools/autokorrektur/Muster.java gemessen, dort steht dieselbe Regel.
+ * Die Zahlen sind mit nachgestellten Vertippern gemessen.
  */
 object MixUps {
     internal const val ALL = "mix_ups"

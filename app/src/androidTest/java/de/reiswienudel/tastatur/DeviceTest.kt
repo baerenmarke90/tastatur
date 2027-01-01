@@ -831,6 +831,38 @@ class DeviceTest {
         assertTrue(report.toString(), fixed >= 84 && spoiled <= 1 && wrong <= 5)
     }
 
+    /** Wie lange die Vorschläge je Tastendruck brauchen, im Ganzen und nur das Wörterbuch. Lange und unbekannte Wörter sind der schwerste Fall. */
+    @Test fun Vorschlaege_kommen_schnell() {
+        open("send")
+        SystemClock.sleep(3000) // die Wortfolgen laden beim ersten Mal
+        val suggest = (LatinIME::class.java.getDeclaredField("mInputLogic").apply { isAccessible = true }.get(ime()) as InputLogic).mSuggest
+        val facilitator = LatinIME::class.java.getDeclaredField("mDictionaryFacilitator").apply { isAccessible = true }.get(ime()) as DictionaryFacilitator
+        val keyboard = KeyboardSwitcher.getInstance().mainKeyboardView!!.keyboard!!
+        val settings = SettingsValuesForSuggestion(false, false)
+        val all = ArrayList<Double>()
+        val dictionary = ArrayList<Double>()
+        repeat(3) { round ->
+            for (typed in listOf("herunterladen", "fürbdiesen", "wissenschaftlicb", "verbindungsmann", "milchnstillt", "nicht", "zusammenvgebaut", "haus")) {
+                val word = WordComposer()
+                for (letter in typed) {
+                    val key = keyboard.getKey(letter.code)!!
+                    word.applyProcessedEvent(word.processEvent(Event.createSoftwareKeypressEvent(letter.code, letter.code, 0, key.x + key.width / 2, key.y + key.height * 3 / 4, false)))
+                    val start = System.nanoTime()
+                    facilitator.getSuggestionResults(word.composedDataSnapshot, NgramContext.BEGINNING_OF_SENTENCE, keyboard, settings, 0, SuggestedWords.INPUT_STYLE_TYPING)
+                    val middle = System.nanoTime()
+                    suggest.getSuggestedWords(word, NgramContext.BEGINNING_OF_SENTENCE, keyboard, settings, true, SuggestedWords.INPUT_STYLE_TYPING, 0)
+                    if (round > 0) {
+                        dictionary += (middle - start) / 1e6
+                        all += (System.nanoTime() - middle) / 1e6
+                    }
+                }
+            }
+        }
+        fun List<Double>.numbers() = sorted().let { "Mitte %.1f ms, 95 %% unter %.1f ms, längste %.1f ms".format(it[it.size / 2], it[it.size * 95 / 100], it.last()) }
+        tools.sendStatus(0, android.os.Bundle().apply { putString("vorschlagszeit", "im Ganzen ${all.numbers()} | nur das Wörterbuch ${dictionary.numbers()}") })
+        assertTrue(all.numbers(), all.sorted()[all.size / 2] < 40)
+    }
+
     @Test fun Autokorrektur_und_Vorschlaege_auf_Deutsch() {
         assertEquals("de", language)
         open("text")
@@ -856,7 +888,9 @@ class DeviceTest {
         "wir essen gut ".forEach { tap("$it") }
         assertText("wir essen gut ", "send")
         open("send")
-        "ich weiss, sass ".forEach { tap("$it") }
+        "ich weiss, ".forEach { tap("$it") }
+        place("s").let { touch(it.right - it.width() * 0.1f, it.exactCenterY()) } // am Rand zum d
+        "ass ".forEach { tap("$it") }
         assertText("ich weiß, dass ", "send")
         open("send")
         "usw evtl ".forEach { tap("$it") }

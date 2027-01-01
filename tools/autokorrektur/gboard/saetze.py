@@ -1,7 +1,7 @@
 # erzeugt dieselben Fingertipps für beide Tastaturen: saetze.py held.txt anzahl streuung schlampig -> zeilen.txt soll.json
 import random,re,sys,json
 held,n,st,sch,out=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),float(sys.argv[4]),sys.argv[5]
-z=random.Random(4711); L=[l.strip() for l in open(held,encoding='utf-8')][9000:]
+z=random.Random(int(sys.argv[6]) if len(sys.argv)>6 else 4711); L=[l.strip() for l in open(held,encoding='utf-8')][int(sys.argv[7]) if len(sys.argv)>7 else 9000:]
 ok=re.compile(r"^[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*(,? [A-Za-zÄÖÜäöüß]+)*[.!?]?$"); name=re.compile(r'\b(Toms?|Maria|Mary|Johannes)\b')
 S=[]; 
 for l in L:

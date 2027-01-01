@@ -31,7 +31,7 @@ public class NgramContext {
 
     public static final String BEGINNING_OF_SENTENCE_TAG = "<S>";
 
-    /** There is a comma right before the word. It says nothing to the dictionaries, only to WordPairs, so it is no part of {@link #equals}. */
+    /** There is a comma right before the word. It says nothing to the dictionaries, only to WordSequences, so it is no part of {@link #equals}. */
     public boolean mIsAfterComma = false;
 
     public static final String CONTEXT_SEPARATOR = " ";

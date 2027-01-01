@@ -3,6 +3,8 @@ import json,sys,re,difflib
 soll=json.load(open(sys.argv[1]));ist=open(sys.argv[2],encoding='utf-8').read().split('\n');zeig=len(sys.argv)>3
 n=vert=gut=rest=kaputt=ganz=gross=0;F=[];KP=[]
 T=lambda s:re.findall(r"[^\s,.!?]+",s)
+ALT=json.load(open('alt_neu.json')) if __import__('os').path.exists('alt_neu.json') else {}
+NEU=lambda w:ALT.get(w,w)  # alte Rechtschreibung in den Sätzen: daß ist als dass richtig
 def ausr(a,b):  # Wörter einander zuordnen, auch getrennte und zusammengezogene
     A=[x.lower() for x in a];B=[x.lower() for x in b];m=len(A);k=len(B)
     d=[[0]*(k+1) for _ in range(m+1)];w={}
@@ -26,7 +28,7 @@ for i,s in enumerate(soll):
     if i>=len(ist) or not ist[i].strip(): continue
     r=ausr([w[0] for w in s],T(ist[i])); alles=True
     for (w,art,fern,_),x in zip(s,r):
-        n+=1;ok=x is not None and x.lower()==w.lower();v=bool(art or fern);alles&=ok
+        n+=1;ok=x is not None and (x.lower()==w.lower() or x.lower()==NEU(w.lower()));v=bool(art or fern);alles&=ok
         if v: vert+=1;gut+=ok
         elif not ok: kaputt+=1
         if ok and x!=w and w!=s[0][0]: gross+=1

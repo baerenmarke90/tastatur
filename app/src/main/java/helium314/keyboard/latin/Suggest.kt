@@ -14,6 +14,7 @@ import de.reiswienudel.tastatur.Certainty
 import de.reiswienudel.tastatur.Colloquial
 import de.reiswienudel.tastatur.CorrectionStrength
 import de.reiswienudel.tastatur.EmojiWords
+import de.reiswienudel.tastatur.Meant
 import de.reiswienudel.tastatur.MixUps
 import de.reiswienudel.tastatur.SwissSpelling
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
@@ -28,7 +29,6 @@ import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_AUTO_CORR
 import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_REMOVE_PREVIOUSLY_REJECTED_SUGGESTION
 import de.reiswienudel.tastatur.TwoWords
 import de.reiswienudel.tastatur.Typos
-import de.reiswienudel.tastatur.WordPairs
 import helium314.keyboard.latin.dictionary.Dictionary
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValues
@@ -106,16 +106,17 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         val trailingSingleQuotesCount = StringUtils.getTrailingSingleQuotesCount(typedWordString)
         val capsMode = getCapsModeForTyping(wordComposer, keyboard)
         val suggestionsContainer = ArrayList(suggestionResults)
-        SwissSpelling.apply(suggestionsContainer, mDictionaryFacilitator.mainLocale)
         removeTypos(suggestionsContainer)
-        Certainty.dropExotic(suggestionsContainer, typedWordString, mDictionaryFacilitator::getMainFrequency)
-        Certainty.weighUmlauts(suggestionsContainer, typedWordString, mDictionaryFacilitator.mainLocale)
-        Certainty.preferSwapped(suggestionsContainer, typedWordString, mDictionaryFacilitator.mainLocale)
-        val pairs = if (resultsArePredictions) null else WordPairs.get(mDictionaryFacilitator.mainLocale.language)
-        if (pairs != null) {
-            val previous = WordPairs.previous(ngramContext)
-            Certainty.weighPairs(suggestionsContainer, pairs, previous, mDictionaryFacilitator::getMainFrequency)
-            Certainty.dropUnlikely(suggestionsContainer, typedWordString, pairs, previous, mDictionaryFacilitator::getMainFrequency)
+        // one decision made of the fingers, the word and the sentence, where there is enough to know about the language. Otherwise the scores of the dictionary and some rules.
+        val meant = if (resultsArePredictions) null else Meant.find(typedWordString, wordComposer.inputPointers, keyboard, ngramContext, suggestionsContainer, mDictionaryFacilitator.mainLocale,
+            CorrectionStrength.current(Settings.getValues()) ?: Settings.getValues().mAutoCorrectConfidence, mDictionaryFacilitator::getMainFrequency) {
+                mDictionaryFacilitator.getSuggestionResults(it, ngramContext, keyboard, settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyleIfNotPrediction)
+            }
+        SwissSpelling.apply(suggestionsContainer, mDictionaryFacilitator.mainLocale)
+        if (meant == null) {
+            Certainty.dropExotic(suggestionsContainer, typedWordString, mDictionaryFacilitator::getMainFrequency)
+            Certainty.weighUmlauts(suggestionsContainer, typedWordString, mDictionaryFacilitator.mainLocale)
+            Certainty.preferSwapped(suggestionsContainer, typedWordString, mDictionaryFacilitator.mainLocale)
         }
         AppNames.onlySuggest(suggestionsContainer, typedWordString)
         capitalizeAndAddTrailingSingleQuotes(suggestionsContainer, capsMode, trailingSingleQuotesCount, mDictionaryFacilitator.mainLocale)
@@ -125,6 +126,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // we may want to re-add it in case auto-correction happens, so that the original word can at least be selected
         // we check against the capitalizedTypedWord because getTransformedSuggestedWordInfoList adjusts for capsMode
         val typedWordFirstOccurrenceWordInfo = suggestionsContainer.firstOrNull { it.mWord == capitalizedTypedWord }
+        val isOther = suggestionsContainer.firstOrNull()?.let { it.mWord != capitalizedTypedWord && !AppNames.forbidsCorrection(it, typedWordString) } == true
         val firstOccurrenceOfTypedWordInSuggestions = SuggestedWordInfo.removeDupsAndTypedWord(capitalizedTypedWord, suggestionsContainer)
         makeFirstTwoSuggestionsNonEmoji(suggestionsContainer)
 
@@ -140,33 +142,10 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         val isOwnWord = typo == null && mayCorrect && (Colloquial.contains(typedWordString, mDictionaryFacilitator.mainLocale)
             || Certainty.isVerbForm(typedWordString, mDictionaryFacilitator.mainLocale, mDictionaryFacilitator::getMainFrequency)
             || Settings.getValues().mUsePersonalizedDicts && mDictionaryFacilitator.isOwnWord(typedWordString))
-        // "das wetter": lower case is a word, too, but not here
-        val upperCase = if (!mayCorrect || typo != null || isOwnWord || capsMode != CapsMode.OFF) null
-            else pairs?.upperCaseFor(typedWordString, WordPairs.previous(ngramContext), mDictionaryFacilitator::getMainFrequency)
-        // Both are words, such as "bot" and "not", so the finger and the word before decide
-        val neighbor = if (!mayCorrect || typo != null || isOwnWord || upperCase != null || capsMode != CapsMode.OFF || pairs == null) null
-            else Certainty.neighborWord(suggestionsContainer, typedWordString, pairs, WordPairs.previous(ngramContext), mDictionaryFacilitator::getMainFrequency) { index, letter ->
-                val pointers = wordComposer.inputPointers
-                val key = keyboard.getKey(letter.code)
-                if (key == null || pointers.pointerSize != typedWordString.length || !Constants.isValidCoordinate(pointers.xCoordinates[index])) null else {
-                    val x = (pointers.xCoordinates[index] - key.x - key.width / 2f) / key.width
-                    val y = (pointers.yCoordinates[index] - key.y - key.height / 2f) / keyboard.mMostCommonKeyHeight
-                    x * x + y * y
-                }
-            }
-        if (neighbor != null) {
-            suggestionsContainer.remove(neighbor)
-            suggestionsContainer.add(0, neighbor)
-        }
-        if (upperCase != null) {
-            val found = suggestionsContainer.firstOrNull { it.mWord == upperCase }
-            suggestionsContainer.removeAll { it.mWord == upperCase }
-            suggestionsContainer.add(0, found ?: SuggestedWordInfo(upperCase, "", SuggestedWordInfo.MAX_SCORE, SuggestedWordInfo.KIND_CORRECTION,
-                Dictionary.DICTIONARY_HARDCODED, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE))
-        }
         val (allowsToBeAutoCorrected, wantsAutoCorrection) = if (isOwnWord) false to false
-            else if (upperCase != null || neighbor != null) true to true
-            else if (typo != null && mayCorrect) (typo.to != null) to (typo.to != null) else shouldBeAutoCorrected(
+            else if (typo != null && mayCorrect) (typo.to != null) to (typo.to != null)
+            else if (meant != null) !meant.isKnown to (mayCorrect && isOther && meant.isSure && !wordComposer.hasDigits() && mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary())
+            else shouldBeAutoCorrected(
             trailingSingleQuotesCount,
             capitalizedTypedWord,
             suggestionsContainer.firstOrNull(),
@@ -184,9 +163,9 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             typedWordFirstOccurrenceWordInfo,
             isClear = typedWordFirstOccurrenceWordInfo == null && Certainty.isClear(suggestionsContainer, typedWordString)
         )
-        val isSure = wantsAutoCorrection && (typo != null || upperCase != null || neighbor != null || !Certainty.isGuess(suggestionsContainer, typedWordString))
+        val isSure = wantsAutoCorrection && (typo != null || meant != null || !Certainty.isGuess(suggestionsContainer, typedWordString))
         // no word, and nothing is clear enough, but maybe these are just the keys this user often hits instead of the right ones
-        val mixUp = if (isSure || !mayCorrect || typo != null || isOwnWord || typedWordFirstOccurrenceWordInfo != null || !Settings.getValues().mAdaptTouch
+        val mixUp = if (isSure || !mayCorrect || typo != null || isOwnWord || meant != null || typedWordFirstOccurrenceWordInfo != null || !Settings.getValues().mAdaptTouch
                 || !mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary()) null
             else MixUps.shares()?.let { Certainty.mixUp(suggestionsContainer, typedWordString, it) }
         if (mixUp != null) {
