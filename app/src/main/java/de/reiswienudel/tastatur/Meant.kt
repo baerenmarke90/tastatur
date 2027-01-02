@@ -44,15 +44,16 @@ object Meant {
 
     /**
      * Sorts [suggestions], the most likely first.
-     * [ask] gets suggestions for a part of the word, [frequency] is that of the main dictionary.
+     * [ask] gets suggestions for a part of the word, [words] knows how often words are used.
      * @return null if this can't be judged here, then the order is as before
      */
     fun find(typed: String, pointers: InputPointers, keyboard: Keyboard, context: NgramContext, suggestions: MutableList<SuggestedWordInfo>, locale: Locale, strength: Float,
-             frequency: (String) -> Int, ask: (ComposedData) -> Collection<SuggestedWordInfo>): Answer? {
+             words: SecondLanguage.Words, ask: (ComposedData) -> Collection<SuggestedWordInfo>): Answer? {
         val sequences = WordSequences.get(locale.language) ?: return null
         val word = typed.lowercase(locale)
         if (word.isEmpty() || word.length > LONGEST || typed.drop(1).any { !it.isLowerCase() } || !word.all(WordSequences::isLetter)) return null
         if (suggestions.any { it.isKindOf(SuggestedWordInfo.KIND_WHITELIST) || it.isKindOf(SuggestedWordInfo.KIND_SHORTCUT) && !it.isEmoji }) return null
+        val frequency = words::frequency
         val fingers = Touches(word, pointers, keyboard)
         val before = sequences.before(context)
         val upper = word.replaceFirstChar { it.uppercaseChar() }
@@ -71,16 +72,16 @@ object Meant {
         var putTogether: String? = null
         val known = listOf(word, upper).filter { frequency(it) >= 0 || sequences.contains(it) }
         known.forEach { add(it, sequences.share(it, before, frequency(it)), null) }
-        if (known.isEmpty() && Certainty.isVerbForm(word, locale, frequency))
+        if (known.isEmpty() && Certainty.isVerbForm(word, locale, words::ofMainLanguage))
             add(word, VERB_FORM * sequences.share(word + if (word.endsWith('e')) "n" else "en", before, frequency(word + if (word.endsWith('e')) "n" else "en")), null)
-        if (known.isEmpty() && locale.language == "de") compound(word, frequency)?.let { add(upper, COMPOUND * it, null); putTogether = upper }
+        if (known.isEmpty() && locale.language == "de") compound(word, words::ofMainLanguage)?.let { add(upper, COMPOUND * it, null); putTogether = upper }
 
         val table = Decision.Table(fingers)
         fun decide() = Decision.decide(table, shares.map { (name, share) -> Decision.Candidate(name, share, name != putTogether) }, sequences.spelling(word), CAUTION * (NORMAL_STRENGTH - strength))
         var result = decide()
         // this asks the dictionaries several times more, so only if it is not clear anyway
         if (known.isEmpty() && word.length >= MIN_TWO_WORDS && result.share < CLEAR) {
-            val more = twoWords(fingers, pointers, before, ask, frequency)
+            val more = twoWords(fingers, pointers, before, ask, words)
             more.forEach { add(it, shareOfAll(it, sequences, before, frequency), null) }
             if (more.isNotEmpty()) result = decide()
         }
@@ -90,6 +91,7 @@ object Meant {
         order.mapTo(suggestions) { infos[it] ?: SuggestedWordInfo(it, "", 0, SuggestedWordInfo.KIND_CORRECTION or SuggestedWordInfo.KIND_FLAG_APPROPRIATE_FOR_AUTO_CORRECTION,
             Dictionary.DICTIONARY_HARDCODED, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE) }
         suggestions += rest
+        if (words.isRight(typed)) return Answer(isSure = false, isKnown = true)
         // who wrote it in upper case meant it
         val winner = result.winner?.word?.takeUnless { it == typed || typed[0].isUpperCase() && it.equals(typed, true) }
         return Answer(winner != null, known.isNotEmpty())
@@ -120,11 +122,11 @@ object Meant {
     }
 
     /** "fürbdiesen": the finger was a bit too high for the space bar. */
-    private fun twoWords(fingers: Touches, pointers: InputPointers, before: WordSequences.Before, ask: (ComposedData) -> Collection<SuggestedWordInfo>, frequency: (String) -> Int): List<String> {
+    private fun twoWords(fingers: Touches, pointers: InputPointers, before: WordSequences.Before, ask: (ComposedData) -> Collection<SuggestedWordInfo>, words: SecondLanguage.Words): List<String> {
         val word = fingers.typed
-        fun parts(from: Int, to: Int): List<String> = remembered(listOf(before, word.substring(from, to)) + (from..<to).flatMap { listOf(pointers.xCoordinates[it], pointers.yCoordinates[it]) }) {
+        fun parts(from: Int, to: Int): List<String> = remembered(listOf(before, words.isSecond, word.substring(from, to)) + (from..<to).flatMap { listOf(pointers.xCoordinates[it], pointers.yCoordinates[it]) }) {
             val part = word.substring(from, to)
-            val found = listOf(part, part.replaceFirstChar { it.uppercaseChar() }).filterTo(LinkedHashSet()) { frequency(it) >= 0 }
+            val found = listOf(part, part.replaceFirstChar { it.uppercaseChar() }).filterTo(LinkedHashSet()) { words.frequency(it) >= 0 }
             if (part.length > 1) ask(ComposedData(InputPointers(part.length).also { new -> for (i in from..<to) new.addPointer(pointers.xCoordinates[i], pointers.yCoordinates[i], 0, 0) }, false, part))
                 .filter { ' ' !in it.mWord && !it.isEmoji }.mapTo(found) { it.mWord }
             found.take(PARTS + 1)

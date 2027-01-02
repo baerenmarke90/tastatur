@@ -1,6 +1,7 @@
 // Changed on 2026-12-29 for this app, see NOTICE.md.
 package helium314.keyboard.settings.screens
 
+import de.reiswienudel.tastatur.SecondLanguage
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,6 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
-import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.common.LocaleUtils.localizedDisplayName
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
@@ -61,7 +61,6 @@ import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.SubtypeUtilsAdditional
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.getDictionaryLocales
-import helium314.keyboard.latin.utils.getSecondaryLocales
 import helium314.keyboard.latin.utils.getStringResourceOrName
 import helium314.keyboard.latin.utils.mainLayoutName
 import helium314.keyboard.latin.utils.prefs
@@ -151,7 +150,7 @@ fun SubtypeScreen(
                 if (availableLocalesForScript.size > 1) {
                     WithSmallTitle(stringResource(R.string.secondary_locale)) {
                         ActionRow(onClick = { showSecondaryLocaleDialog = true }) {
-                            val text = getSecondaryLocales(currentSubtype.extraValues).joinToString(", ") {
+                            val text = SecondLanguage.of(currentSubtype.locale, currentSubtype.extraValues).joinToString(", ") {
                                 it.localizedDisplayName(ctx.resources)
                             }.ifEmpty { stringResource(R.string.action_none) }
                             Text(text, modifier = Modifier
@@ -288,14 +287,13 @@ fun SubtypeScreen(
                 onConfirmed = { locales ->
                     val newValue = locales.joinToString(Separators.KV) { it.toLanguageTag() }
                     setCurrentSubtype(
-                        if (newValue.isEmpty()) currentSubtype.without(ExtraValue.SECONDARY_LOCALES)
+                        if (locales.toSet() == SecondLanguage.default(currentSubtype.locale).toSet()) currentSubtype.without(ExtraValue.SECONDARY_LOCALES)
                         else currentSubtype.with(ExtraValue.SECONDARY_LOCALES, newValue)
                     )
                 },
                 title = { Text(stringResource(R.string.locales_with_dict)) },
                 items = availableLocalesForScript,
-                initialSelection = currentSubtype.getExtraValueOf(ExtraValue.SECONDARY_LOCALES)
-                    ?.split(Separators.KV)?.map { it.constructLocale() }.orEmpty(),
+                initialSelection = SecondLanguage.of(currentSubtype.locale, currentSubtype.extraValues),
                 getItemName = { it.localizedDisplayName(ctx.resources) }
             )
         if (showKeyOrderDialog) {

@@ -15,6 +15,7 @@ import de.reiswienudel.tastatur.Colloquial
 import de.reiswienudel.tastatur.CorrectionStrength
 import de.reiswienudel.tastatur.EmojiWords
 import de.reiswienudel.tastatur.Meant
+import de.reiswienudel.tastatur.SecondLanguage
 import de.reiswienudel.tastatur.MixUps
 import de.reiswienudel.tastatur.SwissSpelling
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
@@ -105,11 +106,14 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                 settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyleIfNotPrediction)
         val trailingSingleQuotesCount = StringUtils.getTrailingSingleQuotesCount(typedWordString)
         val capsMode = getCapsModeForTyping(wordComposer, keyboard)
+        val words = SecondLanguage.words(ngramContext, mDictionaryFacilitator::getFirstFrequency, mDictionaryFacilitator::getSecondFrequency)
         val suggestionsContainer = ArrayList(suggestionResults)
+        if (resultsArePredictions) SecondLanguage.keepOne(suggestionsContainer, words, mDictionaryFacilitator.mainLocale)
+        val nextWords = suggestionsContainer.toList()
         removeTypos(suggestionsContainer)
         // one decision made of the fingers, the word and the sentence, where there is enough to know about the language. Otherwise the scores of the dictionary and some rules.
         val meant = if (resultsArePredictions) null else Meant.find(typedWordString, wordComposer.inputPointers, keyboard, ngramContext, suggestionsContainer, mDictionaryFacilitator.mainLocale,
-            CorrectionStrength.current(Settings.getValues()) ?: Settings.getValues().mAutoCorrectConfidence, mDictionaryFacilitator::getMainFrequency) {
+            CorrectionStrength.current(Settings.getValues()) ?: Settings.getValues().mAutoCorrectConfidence, words) {
                 mDictionaryFacilitator.getSuggestionResults(it, ngramContext, keyboard, settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyleIfNotPrediction)
             }
         SwissSpelling.apply(suggestionsContainer, mDictionaryFacilitator.mainLocale)
@@ -183,7 +187,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             addEmojis(EmojiWords.get(mDictionaryFacilitator.mainLocale.language)?.forWord(typedWordString).orEmpty(), suggestionsContainer)
         }
         if (resultsArePredictions && Settings.getValues().mSuggestTwoWords) {
-            TwoWords.add(suggestionsContainer, suggestionResults, ngramContext, mDictionaryFacilitator.mainLocale, Settings.getValues().mUsePersonalizedDicts) {
+            TwoWords.add(suggestionsContainer, nextWords, ngramContext, mDictionaryFacilitator.mainLocale, Settings.getValues().mUsePersonalizedDicts) {
                 getNextWordSuggestions(it, keyboard, inputStyleIfNotPrediction, settingsValuesForSuggestion)
             }
         }

@@ -657,7 +657,7 @@ public class LatinIME extends InputMethodService implements
         }
         final ArrayList<Locale> locales = new ArrayList<>();
         locales.add(subtypeLocale);
-        locales.addAll(mSettings.getCurrent().mSecondaryLocales);
+        locales.addAll(mSettings.getCurrent().mSecondLanguages);
         if (mDictionaryFacilitator.usesSameSettings(
                 locales,
                 mSettings.getCurrent().mUseContactsDictionary,

@@ -3,6 +3,7 @@
 
 package helium314.keyboard.latin.utils
 
+import de.reiswienudel.tastatur.SecondLanguage
 import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +63,7 @@ fun cleanUnusedMainDicts(context: Context) {
     SubtypeSettings.getEnabledSubtypes().forEach { subtype ->
         val locale = subtype.locale()
         usedLocaleLanguageTags.add(locale.toLanguageTag())
+        SecondLanguage.of(subtype).forEach { usedLocaleLanguageTags.add(it.toLanguageTag()) }
     }
     SubtypeSettings.getAdditionalSubtypes().forEach { subtype ->
         getSecondaryLocales(subtype.extraValue).forEach { usedLocaleLanguageTags.add(it.toLanguageTag()) }

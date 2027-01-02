@@ -1,3 +1,4 @@
+// Changed on 2027-01-02 for this app, see NOTICE.md.
 package helium314.keyboard.latin.utils
 
 import android.content.SharedPreferences
@@ -90,7 +91,7 @@ fun getMoreKeys(subtype: InputMethodSubtype, prefs: SharedPreferences, default: 
 
 fun getSecondaryLocales(extraValues: String): List<Locale> =
     extraValues.getExtraValueOf(ExtraValue.SECONDARY_LOCALES)
-        ?.split(Separators.KV)?.map { it.constructLocale() }.orEmpty()
+        ?.split(Separators.KV)?.filter { it.isNotBlank() }?.map { it.constructLocale() }.orEmpty()
 
 /** class for tracking subtype switching */
 class SubtypeState(private val switchToSubtype: (InputMethodSubtype?) -> Unit) {

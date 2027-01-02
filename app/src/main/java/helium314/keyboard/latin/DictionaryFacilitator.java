@@ -152,6 +152,12 @@ public interface DictionaryFacilitator {
     /** How common the word is in the main dictionary, from 0 to 255, or -1. */
     default int getMainFrequency(final String word) { return -1; }
 
+    /** like getMainFrequency, but only for the language of the keyboard */
+    default int getFirstFrequency(final String word) { return getMainFrequency(word); }
+
+    /** like getMainFrequency, but only for the other languages */
+    default int getSecondFrequency(final String word) { return -1; }
+
     /** Whether the user has written the word several times, although it is not in the main dictionary. */
     default boolean isOwnWord(final String word) { return false; }
 

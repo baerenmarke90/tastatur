@@ -169,4 +169,5 @@
     <string name="typos_once">Einmal gesehen, wird noch nicht verbessert</string>
     <string name="typos_others">Seltener: %s</string>
     <string name="typos_forget_all_text">Die Tastatur vergisst alle gemerkten Tippfehler. Das lässt sich nicht zurücknehmen.</string>
+    <string name="language_also">Versteht auch %s</string>
 </resources>

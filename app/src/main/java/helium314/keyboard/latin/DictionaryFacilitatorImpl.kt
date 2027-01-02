@@ -10,6 +10,7 @@ import android.content.Context
 import android.provider.UserDictionary
 import android.util.LruCache
 import de.reiswienudel.tastatur.Glide
+import de.reiswienudel.tastatur.SecondLanguage
 import helium314.keyboard.keyboard.Keyboard
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
 import helium314.keyboard.latin.DictionaryFacilitator.DictionaryInitializationListener
@@ -34,7 +35,6 @@ import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.SuggestionResults
-import helium314.keyboard.latin.utils.getSecondaryLocales
 import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.prefs
 import kotlinx.coroutines.CoroutineScope
@@ -102,8 +102,15 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         if (!Settings.getValues().mGestureInputEnabled) return
         val context = Settings.getCurrentContext() ?: return
         val groups = dictionaryGroups
-        scope.launch { groups.forEach { Glide.prepare(context, it.getDict(Dictionary.TYPE_MAIN), it.ownDicts()) } }
+        scope.launch { groups.filter(::isForGlide).forEach { Glide.prepare(context, it.getDict(Dictionary.TYPE_MAIN), groups.ownDictsForGlide(it)) } }
     }
+
+    /** A swipe is less exact than taps, with a second language "danke" would become "same". So only if the user chose that language. */
+    private fun isForGlide(group: DictionaryGroup) = group === dictionaryGroups[0] || group.locale in Settings.getValues().mSecondaryLocales
+
+    /** What the user wrote counts in any case, no matter for which language it was stored. */
+    private fun List<DictionaryGroup>.ownDictsForGlide(group: DictionaryGroup) =
+        if (group === firstOrNull()) group.ownDicts() + filterNot(::isForGlide).flatMap { it.ownDicts() } else group.ownDicts()
 
     override fun onFinishInput() {
         for (dictGroup in dictionaryGroups) {
@@ -539,7 +546,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         // the dictionaries themselves can't recognize swiped words without the closed source library
         if (composedData.mIsBatchMode) {
             val context = Settings.getCurrentContext() ?: return emptyList()
-            return Glide.suggest(context, composedData.mInputPointers, keyboard, dictGroup.getDict(Dictionary.TYPE_MAIN), dictGroup.ownDicts())
+            if (!isForGlide(dictGroup)) return emptyList()
+            return Glide.suggest(context, composedData.mInputPointers, keyboard, dictGroup.getDict(Dictionary.TYPE_MAIN), dictionaryGroups.ownDictsForGlide(dictGroup))
                 ?.filterNot { isBlacklisted(it.word) } ?: emptyList<SuggestedWordInfo>().also { prepareGlide() }
         }
         val suggestions = ArrayList<SuggestedWordInfo>()
@@ -596,7 +604,13 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         listOf(word, lower, lower.replaceFirstChar { it.titlecase(group.locale) }).any { main.isInDictionary(it) }
     }
 
-    override fun getMainFrequency(word: String) = dictionaryGroups.maxOf { it.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word) ?: Dictionary.NOT_A_PROBABILITY }
+    override fun getMainFrequency(word: String) = dictionaryGroups.maxOf { it.mainFrequency(word) }
+
+    override fun getFirstFrequency(word: String) = dictionaryGroups[0].mainFrequency(word)
+
+    override fun getSecondFrequency(word: String) = dictionaryGroups.drop(1).maxOfOrNull { it.mainFrequency(word) } ?: Dictionary.NOT_A_PROBABILITY
+
+    private fun DictionaryGroup.mainFrequency(word: String) = getDict(Dictionary.TYPE_MAIN)?.getFrequency(word) ?: Dictionary.NOT_A_PROBABILITY
 
     override fun forgetLearnedWord(word: String) = dictionaryGroups.forEach { group ->
         val history = group.getSubDict(Dictionary.TYPE_USER_HISTORY) ?: return@forEach
@@ -688,18 +702,18 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         }
 
         private fun getUsedLocales(mainLocale: Locale, context: Context): Collection<Locale> {
-            val locales = hashSetOf(mainLocale)
+            val locales = linkedSetOf(mainLocale) // the main one has to be the first, see getMainLocale
             // adding secondary locales is a bit tricky since they depend on the subtype
             // but usually this is called with the selected subtype locale
             val selectedSubtype = SubtypeSettings.getSelectedSubtype(context.prefs())
             if (selectedSubtype.locale() == mainLocale) {
-                locales.addAll(getSecondaryLocales(selectedSubtype.extraValue))
+                locales.addAll(SecondLanguage.of(selectedSubtype))
             } else {
                 // probably we're called from the spell checker when using a different app as keyboard
                 // so best bet is adding all secondary locales for matching main locale
                 SubtypeSettings.getEnabledSubtypes(false).forEach {
                     if (it.locale() == mainLocale)
-                        locales.addAll(getSecondaryLocales(it.extraValue))
+                        locales.addAll(SecondLanguage.of(it))
                 }
             }
             return locales

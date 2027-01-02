@@ -1,3 +1,4 @@
+// Changed on 2027-01-02 for this app, see NOTICE.md.
 package helium314.keyboard.latin.utils
 
 import android.annotation.SuppressLint
@@ -78,6 +79,7 @@ object SubtypeUtilsAdditional {
     @SuppressLint("UseKtx") // easier to understand
     fun changeAdditionalSubtype(from: SettingsSubtype, to: SettingsSubtype, context: Context) {
         val prefs = context.prefs()
+        if (SubtypeSettings.getEnabledSubtypes(true).any { it.toSettingsSubtype() == from }) SubtypeSettings.chooseDefaults(prefs)
         // read now because there may be an intermediate state where the subtype is invalid and thus removed
         val isSelected = prefs.getString(Settings.PREF_SELECTED_SUBTYPE, Defaults.PREF_SELECTED_SUBTYPE)!!.toSettingsSubtype() == from
         val isEnabled = prefs.getString(Settings.PREF_ENABLED_SUBTYPES, Defaults.PREF_ENABLED_SUBTYPES)!!.split(Separators.SETS)

@@ -2,6 +2,7 @@
 // Changed on 2026-12-29 for this app, see NOTICE.md.
 package helium314.keyboard.settings.screens
 
+import de.reiswienudel.tastatur.SecondLanguage
 import android.content.Context
 import android.os.Build
 import android.view.inputmethod.InputMethodSubtype
@@ -28,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.Constants.Separators
-import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.common.LocaleUtils
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.common.LocaleUtils.localizedDisplayName
@@ -61,7 +61,7 @@ fun LanguageScreen(
     val b = (LocalContext.current.getActivity() as? SettingsActivity)?.prefChanged?.collectAsState()
     if ((b?.value ?: 0) < 0)
         Log.v("irrelevant", "stupid way to trigger recomposition on preference change")
-    val enabledSubtypes = SubtypeSettings.getEnabledSubtypes()
+    val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
     SearchScreen(
         onClickBack = onClickBack,
         title = {
@@ -99,11 +99,11 @@ private fun SubtypeRow(subtype: InputMethodSubtype, isEnabled: Boolean) {
         var showNoDictDialog by remember { mutableStateOf(false) }
         Column(modifier = Modifier.weight(1f)) {
             Text(subtype.displayName(), style = MaterialTheme.typography.bodyLarge)
-            val description = if (SubtypeSettings.isAdditionalSubtype(subtype)) {
-                val secondaryLocales = subtype.getExtraValueOf(ExtraValue.SECONDARY_LOCALES)?.split(Separators.KV)
-                    ?.joinToString(", ") { it.constructLocale().localizedDisplayName(ctx.resources) }
-                stringResource(R.string.custom_subtype) + (secondaryLocales?.let { "\n$it" } ?: "")
-            } else null
+            val also = SecondLanguage.of(subtype).takeIf { it.isNotEmpty() }?.joinToString(", ") { it.localizedDisplayName(ctx.resources) }
+            val description = listOfNotNull(
+                if (SubtypeSettings.isAdditionalSubtype(subtype)) stringResource(R.string.custom_subtype) else null,
+                also?.let { stringResource(R.string.language_also, it) }
+            ).joinToString("\n").ifEmpty { null }
             if (description != null)
                 Text(
                     text = description,
@@ -116,6 +116,7 @@ private fun SubtypeRow(subtype: InputMethodSubtype, isEnabled: Boolean) {
             onCheckedChange = {
                 if (it && !dictsAvailable(subtype.locale(), ctx))
                     showNoDictDialog = true
+                SubtypeSettings.chooseDefaults(ctx.prefs())
                 if (it) SubtypeSettings.addEnabledSubtype(ctx.prefs(), subtype)
                 else SubtypeSettings.removeEnabledSubtype(ctx, subtype)
             }

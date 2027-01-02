@@ -465,6 +465,7 @@ class DeviceTest {
         val right = words.zip(written).count { (word, got) -> got.trim().equals(word, true) }
         tools.sendStatus(0, android.os.Bundle().apply { putString("gewischt", "$right von ${words.size} richtig: $written") })
         assertTrue("$right von ${words.size} richtig: $written", right >= 6)
+        assertTrue("danke ist kein englisches same: $written", written[4].trim().equals("danke", true))
         assertTrue("Leerzeichen dazwischen: ${text("send")}", text("send").trim().count { it == ' ' } == words.size - 1)
         tap(Constants.CODE_SPACE)
         "vkx".forEach { tap("$it") } // Tippen geht danach wie immer. Ein eigenes Kunstwort, denn sie lernt es
@@ -918,6 +919,27 @@ class DeviceTest {
             "$typed ".forEach { tap("$it") } // die erste Taste zeigt hier von selbst den großen Buchstaben
             assertText("$expected ", "text")
         }
+    }
+
+    /** Englisch gehört bei Deutsch ab Werk dazu. Deutsche Hauptwörter bleiben trotzdem groß. */
+    @Test fun Englisch_mitten_im_Deutschen() {
+        open("send")
+        SystemClock.sleep(3000) // beide Wörterbücher und die Wortfolgen laden beim ersten Mal
+        val facilitator = LatinIME::class.java.getDeclaredField("mDictionaryFacilitator").apply { isAccessible = true }.get(ime()) as DictionaryFacilitator
+        facilitator.clearUserHistoryDictionary(context)
+        val wrong = ArrayList<String>()
+        for ((typed, expected) in listOf(
+            "das meeting ist nice" to "das Meeting ist nice", "good morning zusammen" to "good morning zusammen", "das ist standard" to "das ist Standard",
+            "my name is anna" to "my name is Anna", "thank you very much for your help" to "thank you very much for your help", "what are you doing tomorrow" to "what are you doing tomorrow",
+            "i have no idea where she is" to "I have no idea where she is", "sorry i am late" to "sorry I am late", "des hob i" to "des hob i", "das hast du gut gemahct" to "das hast du gut gemacht")) {
+            open("send")
+            SystemClock.sleep(300)
+            "$typed ".forEach { tap("$it") }
+            val now = text("send")
+            if (now != "$expected ") wrong += "$typed → $now"
+        }
+        assertEquals(emptyList<String>(), wrong)
+        assertEquals("de", facilitator.mainLocale.language)
     }
 
     /** Der schmale Streifen zwischen der obersten Reihe und den Vorschlägen gehört den Tasten. Bis 0.2.20 wählte er einen Vorschlag, aus „Antwort“ wurde „ä Wort“. */

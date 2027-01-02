@@ -74,6 +74,12 @@ object SubtypeSettings {
         }
     }
 
+    /** As long as nobody chose a language, those of the system are used. Before one of them is changed or another one is added, they have to be chosen, otherwise they just vanish or stay as they were. */
+    fun chooseDefaults(prefs: SharedPreferences) {
+        if (prefs.getString(Settings.PREF_ENABLED_SUBTYPES, Defaults.PREF_ENABLED_SUBTYPES)!!.isEmpty())
+            getDefaultEnabledSubtypes().toList().forEach { addEnabledSubtype(prefs, it) }
+    }
+
     /** @return whether subtype was actually removed */
     fun removeEnabledSubtype(context: Context, subtype: InputMethodSubtype): Boolean {
         val prefs = context.prefs()

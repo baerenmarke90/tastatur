@@ -5,6 +5,7 @@ import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
@@ -67,5 +68,28 @@ class SubtypeTest {
         SubtypeUtilsAdditional.changeAdditionalSubtype(to, toNew, latinIME)
         assertEquals(emptyList(), SubtypeSettings.getAdditionalSubtypes().map { it.toSettingsSubtype() })
         assertEquals(from.toSettingsSubtype(), SubtypeSettings.getEnabledSubtypes(false).single().toSettingsSubtype())
+    }
+
+    /** Wer nie eine Sprache eingeschaltet hat, benutzt die vom Gerät. Ändert er sie, muss die geänderte gelten. */
+    @Test fun dieSpracheVomGeraetLaesstSichAendern() {
+        val prefs = latinIME.prefs()
+        prefs.edit().putString(Settings.PREF_ADDITIONAL_SUBTYPES, "").putString(Settings.PREF_ENABLED_SUBTYPES, "").apply()
+        SubtypeSettings.reloadEnabledSubtypes(latinIME)
+        val from = SubtypeSettings.getEnabledSubtypes(true).single().toSettingsSubtype()
+        val to = from.with(ExtraValue.SECONDARY_LOCALES, "")
+        SubtypeUtilsAdditional.changeAdditionalSubtype(from, to, latinIME)
+        assertEquals(to, SubtypeSettings.getEnabledSubtypes(true).single().toSettingsSubtype())
+        assertEquals(to, SubtypeSettings.getSelectedSubtype(prefs).toSettingsSubtype())
+    }
+
+    @Test fun eineSpracheDazuLaesstDieVomGeraetStehen() {
+        val prefs = latinIME.prefs()
+        prefs.edit().putString(Settings.PREF_ADDITIONAL_SUBTYPES, "").putString(Settings.PREF_ENABLED_SUBTYPES, "").apply()
+        SubtypeSettings.reloadEnabledSubtypes(latinIME)
+        val own = SubtypeSettings.getEnabledSubtypes(true).single()
+        val other = SubtypeSettings.getResourceSubtypesForLocale("es".constructLocale()).first()
+        SubtypeSettings.chooseDefaults(prefs)
+        SubtypeSettings.addEnabledSubtype(prefs, other)
+        assertEquals(setOf(own, other), SubtypeSettings.getEnabledSubtypes(false).toSet())
     }
 }

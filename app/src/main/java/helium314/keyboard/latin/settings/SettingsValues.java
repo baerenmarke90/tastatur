@@ -19,6 +19,7 @@ import androidx.annotation.NonNull;
 import androidx.core.util.TypedValueCompat;
 
 import de.reiswienudel.tastatur.CorrectionStrength;
+import de.reiswienudel.tastatur.SecondLanguage;
 import de.reiswienudel.tastatur.TouchSpots;
 import de.reiswienudel.tastatur.TwoWords;
 import helium314.keyboard.compat.ConfigurationCompatKt;
@@ -106,7 +107,10 @@ public class SettingsValues {
     public final String mShowMorePopupKeys;
     public final List<String> mPopupKeyOrder;
     public final List<String> mPopupKeyHintOrder;
+    /** chosen by the user, these also change the keys */
     public final List<Locale> mSecondaryLocales;
+    /** chosen by the user or from the start, see SecondLanguage */
+    public final List<Locale> mSecondLanguages;
     public final boolean mSuggestTwoWords;
     public final boolean mBigramPredictionEnabled;// Use bigrams to predict the next word when there is no input for it yet
     public final boolean mSuggestPunctuation;
@@ -326,6 +330,7 @@ public class SettingsValues {
         } else
             mOneHandedModeScale = 1f;
         mSecondaryLocales = SubtypeUtilsKt.getSecondaryLocales(selectedSubtype.getExtraValue());
+        mSecondLanguages = SecondLanguage.of(selectedSubtype);
         mShowMorePopupKeys = SubtypeUtilsKt.getMoreKeys(selectedSubtype, prefs,
             selectedSubtype.isAsciiCapable() ? Defaults.PREF_MORE_POPUP_KEYS : LocaleKeyboardInfos.POPUP_KEYS_NORMAL);
         mColors = KeyboardTheme.getColorsForCurrentTheme(context);
